@@ -1,0 +1,322 @@
+[
+  {
+    "repo": "AtomicChat/MAGI-2-W3A8",
+    "revision": "2476fcfcbb61c291b21a4711d5c9f92535259917",
+    "folder": "diffusion_models/magi2_w3a8",
+    "files": [
+      {
+        "path": "audio_latent_stats.safetensors",
+        "bytes": 672,
+        "sha256": "5a8b278f115f7dc8e4ef2a3a6b3e49037e380383d6c8f2d9e715eaa44098ff2d"
+      },
+      {
+        "path": "config.json",
+        "bytes": 770,
+        "sha256": "0cfe996fb700ef6d06817647d205a61f510d694aeaf301327d222cf0b418f478"
+      },
+      {
+        "path": "model-00001-of-00041.safetensors",
+        "bytes": 525632592,
+        "sha256": "fb33ea72999759786c3c65c09c63e57fd23dbb071bd1e8a6d8a15e735ad9b85e"
+      },
+      {
+        "path": "model-00002-of-00041.safetensors",
+        "bytes": 564690284,
+        "sha256": "515fafcba38e2cc18b87d5eb75d4eba6843649de3581e7ce120cf92d2bdf4197"
+      },
+      {
+        "path": "model-00003-of-00041.safetensors",
+        "bytes": 564690284,
+        "sha256": "b8ac17b94564a219221ea84eac2933aba5571eba4f6000f7362d6ea0174f7e3d"
+      },
+      {
+        "path": "model-00004-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "4462891a8c78b131be45f151b49a262a840aeb48eaef75a3d2e88fcd8c45ba3f"
+      },
+      {
+        "path": "model-00005-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "d433ce376142ff76de7553e7cfc291ed8ffd1b8f051e52f235078400918e620e"
+      },
+      {
+        "path": "model-00006-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "719cc6fa90f9a32ed567b6d9e485b381c8f36cf652d4cda232f45a8b8fce9c96"
+      },
+      {
+        "path": "model-00007-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "8f92357b4b5b706c850f0f870d420c76ac29f9e57f3ef8c248b6bbf2b0c163ab"
+      },
+      {
+        "path": "model-00008-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "e4b18fa6fccec4bdca7e3febdf5c6e21e8507701d87ecfaf8a3d276ed1741280"
+      },
+      {
+        "path": "model-00009-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "0b6a44bca8923c9eb334e2624294e71cb62f3f07b82e43bcd07b695b7f886ffb"
+      },
+      {
+        "path": "model-00010-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "809e431dd230d0d47e13768078380bfbdc63ea72518d05cd8db0ad125b5e256b"
+      },
+      {
+        "path": "model-00011-of-00041.safetensors",
+        "bytes": 5887379232,
+        "sha256": "6420b50740f6ba4dbb6a39c4aa9c773ce92a56018c08c3e34b27b58bf91289fb"
+      },
+      {
+        "path": "model-00012-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "58af95927b3d7e0428d3de3515883ec8c26c036d256c15685a0aacb74f1549bc"
+      },
+      {
+        "path": "model-00013-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "f3f9ddab2729feff8d5591102dde25c53615b555b60396654199a43a89ceb21c"
+      },
+      {
+        "path": "model-00014-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "42feb5a0287f4cc264fcd5abaed941c9ca7a3c16ced2e23de2fff04769dfb829"
+      },
+      {
+        "path": "model-00015-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "4014eff5819389baafc02652f322a990c2c9ef795119d1a2446406bfb0db5aae"
+      },
+      {
+        "path": "model-00016-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "126fb66f5f550057045fde83ec0e0ff3f3b90b89f77082c60add93fcfc47ffe9"
+      },
+      {
+        "path": "model-00017-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "a150e6869348e47bb9fc534a5986550c3a4c2edaab4086805ea07ca1e0293f83"
+      },
+      {
+        "path": "model-00018-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "63213ea3faa8d94c5d218a8f2ce359d8b89658c276e0d32d7243c6445761cfc0"
+      },
+      {
+        "path": "model-00019-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "ce4fdd0ed2cd5a99e438a372e15a600e251009f5e6743e0b5ded295d03a2eb6a"
+      },
+      {
+        "path": "model-00020-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "fe5079eaca6a4dae6d225316a3eb252277496247ad04d94f0eea34a7ddad7134"
+      },
+      {
+        "path": "model-00021-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "2b20fe9b87d99c2f871f1a1eee922ee99e7956fd8bff33ddcae6a3c57d744049"
+      },
+      {
+        "path": "model-00022-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "f6477bdea84c1bc32c8837ce22fd97992d2f6f2283c7ae4c31d7d68738496e8d"
+      },
+      {
+        "path": "model-00023-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "4785f1bd5f6344e35504be029ffa09968a393f601822337fb73260991c574107"
+      },
+      {
+        "path": "model-00024-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "d8987d77d1f31ee1e875e1e01b27e814f865b6ae55bded70b86326fbe76e7ad4"
+      },
+      {
+        "path": "model-00025-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "d3134e32be0a61134f9006ae7586a0c312d1b2ce0bbbedb1944f334bfc9caeb6"
+      },
+      {
+        "path": "model-00026-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "ea4dcf72f519d002fdfb1ad4f9422d1e3f2d396302e26f252c3fe00953579dbe"
+      },
+      {
+        "path": "model-00027-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "b4e43613826ced065a85a84c68dddd88b5e4dbe1336db3e6d7b2fab3efb57e31"
+      },
+      {
+        "path": "model-00028-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "f88ff03b713bde2d2d0dc180fc749498dabec6c25c343dc156fd1822908b8604"
+      },
+      {
+        "path": "model-00029-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "77926de77934ee56f5014f6952f7da3388ce109a43a41fe5f250de4d1cfc9070"
+      },
+      {
+        "path": "model-00030-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "f346f14cf30c3c4e0919bee1b2cd104a5ab44dcea5a8ec08add7f6a737a59f8a"
+      },
+      {
+        "path": "model-00031-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "0069759618c208db2f26c986d5de4ad2e4398905e27e9d95db130a03faf7c2bf"
+      },
+      {
+        "path": "model-00032-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "d7f73829ce1c8ef8c8627226b313a8bc6504ce691f36c637857d7beba661923e"
+      },
+      {
+        "path": "model-00033-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "12378bef0c194ba2996ed11d71db9d3a12757ad7e4b2d57f2a6bfc72bb333093"
+      },
+      {
+        "path": "model-00034-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "a02eb9aa726b4d7b50a336a2d0c6f1a9440eff77770e29b2429ff3c652a04894"
+      },
+      {
+        "path": "model-00035-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "431da9dbef86b66db08336c80265230c4a85706169db635d411ee177f8d7c29a"
+      },
+      {
+        "path": "model-00036-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "c098d35e3b51ffc16b3f61fe407595fc52c8fa69e320144be012be4e5d45aaa5"
+      },
+      {
+        "path": "model-00037-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "8f3927a225fb846cef3366e1159e96466d2ca152b922965ec6b897fa7f308f31"
+      },
+      {
+        "path": "model-00038-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "25e09e2691d71e4e9083ea0e9041d901bbf80e1aa1d735b0450b1d635a608aa2"
+      },
+      {
+        "path": "model-00039-of-00041.safetensors",
+        "bytes": 5887379296,
+        "sha256": "975f8a8491eda59a45cee6106fc26f545f175573ca9ec2d1c10fc47f00f29290"
+      },
+      {
+        "path": "model-00040-of-00041.safetensors",
+        "bytes": 564690316,
+        "sha256": "2fba8f5d0df3a4361c0327f6c361c0e103dba0f6525ff8a56bc795115517fc0b"
+      },
+      {
+        "path": "model-00041-of-00041.safetensors",
+        "bytes": 564690316,
+        "sha256": "62de427a19dbc7022d686ba9222e804cc204305c16987b02b6428228d993c9be"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "bytes": 213199,
+        "sha256": "cf71b21f1202cfd1d1dc9e5a6c4333bb109c0a3bc0a5edb0b373e8b49ad617b4"
+      },
+      {
+        "path": "quantization.json",
+        "bytes": 502,
+        "sha256": "3a0b754ef4195fc9e88a7952fa56c69ae4c1386d70e43eb662dddc9df89cfc96"
+      }
+    ]
+  },
+  {
+    "repo": "Alissonerdx/MAGI-2-ComfyUI",
+    "revision": "577887840a84a1471d778e1b2d31974982b75475",
+    "folder": "text_encoders",
+    "files": [
+      {
+        "path": "qwen3.5_27b_w4a8_int.safetensors",
+        "bytes": 18253926187,
+        "sha256": "418b9f9d3cf36605cb4c2b25449d2e8dc68c3f8ea404d7acbf0622a75dd9c9cb"
+      }
+    ]
+  },
+  {
+    "repo": "Qwen/Qwen3.5-27B",
+    "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+    "folder": "text_encoders/Qwen3.5-27B",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 4134,
+        "sha256": "f8d190c5b89c1521220f935d2567a587d6e291ed69066a45a106560b05a2174c"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 244,
+        "sha256": "303aba891d66ab63908a7b3cc9163bcb835fdf8b9f6301c73216f3f1eb3992dd"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "bytes": 126601,
+        "sha256": "b3737e9d00bda0e37f0b873629d98bf9b407bef35735b9193c23d9844bcc96a6"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "bytes": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 12807982,
+        "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 16710,
+        "sha256": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8"
+      },
+      {
+        "path": "video_preprocessor_config.json",
+        "bytes": 385,
+        "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 6722759,
+        "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+      }
+    ]
+  },
+  {
+    "repo": "sand-ai/MAGI-2-TurboVAED",
+    "revision": "e71461270f40d2d3f0105961213ba959e06d668b",
+    "folder": "vae/turbo_vae",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 700,
+        "sha256": "5d0a43babc4e07a02409e407d58dac17b53fbab8f963fa9da981eaa2e5925c90"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 428501176,
+        "sha256": "7cb0c2478cbfa51d34634a290cbb17b4f8225708370d0f21d3f468d20c542b94"
+      }
+    ]
+  },
+  {
+    "repo": "earlab/EAR_VAE",
+    "revision": "5950873f1bca6d105fb873af8b68f43b05380093",
+    "folder": "vae/ear_vae",
+    "files": [
+      {
+        "path": "pretrained_weight/ear_vae_44k.pyt",
+        "bytes": 591453838,
+        "sha256": "0362dc7e96566869747dbe079b0a6d71c090b0a3a5d5077779e7be17c096d9d5"
+      }
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+diff --git a/backend/attention.py b/backend/attention.py
+index b9edaef..7b98cf2 100644
+--- a/backend/attention.py
++++ b/backend/attention.py
+@@ -121,7 +121,15 @@ def grouped(q, k, v, sinks, valid, mode, tau=-4.0):
+             if mode == "SageAttention":
+                 y, lse = sageattn(*(t.contiguous() for t in args), tensor_layout="HND", return_lse=True)
+             elif mode == "Flash H8":
+-                y, lse, *_ = torch.ops.aten._scaled_dot_product_flash_attention(*args, 0., False, False)
++                if torch.backends.cuda.is_flash_attention_available():
++                    y, lse, *_ = torch.ops.aten._scaled_dot_product_flash_attention(*args, 0., False, False)
++                else:
++                    # Windows PyTorch can ship without FlashAttention. The efficient
++                    # kernel returns the same per-row logsumexp, padded to 32 rows.
++                    y, lse, *_ = torch.ops.aten._scaled_dot_product_efficient_attention(
++                        *args, None, True, 0., False
++                    )
++                    lse = lse[..., :valid]
+             else:
+                 raise ValueError(f"Unknown attention mode {mode}")
+             weight = torch.sigmoid(lse[0].float() - bias[:, None])
