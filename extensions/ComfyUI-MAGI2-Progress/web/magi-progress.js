@@ -5,6 +5,8 @@ import { api } from "../../scripts/api.js";
 const anchor = '[data-testid="linear-run-button"]';
 const jobs = new Map();
 const stages = {
+  Magi2AppEncode: "Encoding inputs",
+  Magi2AppSampler: "Sampling",
   AtomicMagi2Encode: "Encoding prompt",
   AtomicMagi2Sampler: "Sampling",
   AtomicMagi2Decode: "Decoding video and audio",
@@ -66,7 +68,7 @@ function display(label, detail = "", percent = 0, mode = "idle") {
 function render() {
   const run = document.querySelector(anchor);
   const graph = app.rootGraphOrUndefined ?? app.graph;
-  const sampler = graph?.nodes?.find(n => n.type === "AtomicMagi2Sampler");
+  const sampler = graph?.nodes?.find(n => stages[n.type] === "Sampling");
   if (!run || !sampler) {
     panel.remove();
     return;
@@ -83,12 +85,15 @@ function render() {
   const [id, state] = running;
   const type = graph.getNodeById(state.display_node_id ?? id)?.type;
   const label = stages[type] ?? "Processing";
-  if (type !== "AtomicMagi2Sampler" || !(state.max > 0) || !state.value) {
+  if (label !== "Sampling" || !(state.max > 0) || !state.value) {
     return display(label, "", 0, "busy");
   }
 
   // Triton counts transformer layers. Native counts whole steps.
-  const steps = job.steps ??= Number(sampler.widgets?.find(w => w.name === "steps")?.value);
+  // The app's UniPC2 preset always uses eight steps. Prefer the job's actual
+  // progress total so changing the dropdown mid-render cannot affect it.
+  const steps = job.steps ??= (sampler.type === "Magi2AppSampler" && state.max >= 320 && state.max % 40 === 0
+    ? state.max / 40 : Number(sampler.widgets?.find(w => w.name === "steps")?.value));
   const ratio = Math.min(1, Math.max(0, state.value / state.max));
   const pct = ratio === 1 ? 100 : Math.min(99.9, Math.round(ratio * 1000) / 10);
   const step = steps > 0 && state.max % steps === 0

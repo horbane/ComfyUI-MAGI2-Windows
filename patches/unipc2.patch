@@ -1,0 +1,168 @@
+diff --git a/backend/pipeline.py b/backend/pipeline.py
+index 76c51b5..be64930 100644
+--- a/backend/pipeline.py
++++ b/backend/pipeline.py
+@@ -41,6 +41,8 @@ from .w4a8_ops import (
+ 
+ normalize_r2v_prompt = normalize_r2v_tags
+ 
++SUPPORTS_PAIRED_UNIPC2 = True
++
+ VRAM_PRESETS = [
+     "Auto (Detect GPU)",
+     "8-12 GB (Ultra Low VRAM)",
+@@ -1087,7 +1089,17 @@ def sample_latents(
+             "Match width/height between Encode First Frame and Sampler."
+         )
+ 
+-    from .samplers import build_video_sigmas, run_comfy_sampler
++    from .samplers import build_video_sigmas, run_comfy_sampler, coupled_audio_sigma
++
++    # Local MAGI-2 app extension. Use the native layer-streaming loop so
++    # both solvers run the same Atomic Q3 Triton kernels and attention.
++    use_unipc2 = sampler_name == "unipc2_bh2_logsnr"
++    if use_unipc2:
++        from . import unipc_rf
++        if sampler is not None or sigmas is not None or scheduler != "magi2_shifted":
++            raise ValueError("UniPC2 LogSNR needs magi2_shifted and no custom sampler or sigmas.")
++        if save_resume_checkpoint:
++            raise ValueError("UniPC2 cannot resume from an Euler checkpoint.")
+ 
+     sigmas_sched = build_video_sigmas(int(steps), scheduler=scheduler, video_shift=float(video_shift), sigmas_override=sigmas)
+     eff_steps = max(1, int(sigmas_sched.numel()) - 1)
+@@ -1274,7 +1286,7 @@ def sample_latents(
+                 ckpt_path.unlink(missing_ok=True)
+             video_cpus = [video_lat.detach().cpu()]
+             audio_cpus = [audio_lat.detach().cpu()]
+-        elif not use_official_euler:
++        elif not use_official_euler and not use_unipc2:
+             # Native ComfyUI SAMPLER & SIGMAS path (supports batch_size=1..16 + multi-prompt + all samplers!)
+             from .native.transformer import ForwardContext, TEXT
+             from .native.sequence import sinusoidal_embedding_1d, tokens
+@@ -1382,8 +1394,17 @@ def sample_latents(
+             from .native.sequence import sinusoidal_embedding_1d, tokens
+             from .native.sampling import _shift
+ 
+-            schedule = torch.linspace(1.0, 0.0, int(steps) + 1, dtype=torch.float32)
+-            video_ts, audio_ts = _shift(schedule, ec.shift), _shift(schedule, ec.audio_shift)
++            if use_unipc2:
++                # Match Alisson's paired grids, including float32 video rounding
++                # before mapping to float64 audio time. Never share solver history.
++                video_ts = unipc_rf.schedule(int(steps), float(video_shift))
++                audio_ts = torch.tensor([
++                    coupled_audio_sigma(float(v), video_shift, audio_shift)[0] for v in video_ts
++                ], dtype=torch.float64)
++                solvers = [(unipc_rf.UniPC2(), unipc_rf.UniPC2()) for _ in range(batch_n)]
++            else:
++                schedule = torch.linspace(1.0, 0.0, int(steps) + 1, dtype=torch.float32)
++                video_ts, audio_ts = _shift(schedule, ec.shift), _shift(schedule, ec.audio_shift)
+             ff_dev = None if first_frame is None else first_frame.to(device)
+ 
+             def _hold(x: torch.Tensor) -> torch.Tensor:
+@@ -1465,9 +1486,10 @@ def sample_latents(
+                 # Run ALL B clips through every layer loading each layer/head from SSD ONCE!
+                 hiddens_cpu = trace.run("transformer_total", wrapper.run_batched_step, hiddens_cpu, ropes, ctxs)
+ 
+-                # Post-adapter & Euler update per clip
+-                dv = (video_ts[i] - video_ts[i + 1]).to(device)
+-                da = (audio_ts[i] - audio_ts[i + 1]).to(device)
++                # Post-adapter and paired update per clip.
++                if not use_unipc2:
++                    dv = (video_ts[i] - video_ts[i + 1]).to(device)
++                    da = (audio_ts[i] - audio_ts[i + 1]).to(device)
+                 want_preview = int(preview_step) > 0 and (
+                     i + 1 == int(preview_step)
+                     or (i + 1 > int(preview_step) and (i + 1 - int(preview_step)) % 2 == 0)
+@@ -1481,8 +1503,13 @@ def sample_latents(
+                     a_vel = out_b[seq_b.V : seq_b.V + seq_b.A]
+                     if want_preview:
+                         x0_hats.append(_hold(videos[b] - v_vel * video_ts[i].to(device)).detach().cpu())
+-                    videos[b] = _hold(videos[b] - v_vel * dv)
+-                    audios[b] = audios[b] - a_vel * da
++                    if use_unipc2:
++                        sv, sa = solvers[b]
++                        videos[b] = _hold(sv.advance(videos[b], v_vel, video_ts[i], video_ts[i + 1]))
++                        audios[b] = sa.advance(audios[b], a_vel, audio_ts[i], audio_ts[i + 1])
++                    else:
++                        videos[b] = _hold(videos[b] - v_vel * dv)
++                        audios[b] = audios[b] - a_vel * da
+                     del hid_b, out_b, v_vel, a_vel
+                 del hiddens_cpu
+                 if want_preview and x0_hats:
+diff --git a/backend/unipc_rf.py b/backend/unipc_rf.py
+new file mode 100644
+--- /dev/null
++++ b/backend/unipc_rf.py
+@@ -0,0 +1,72 @@
++"""Second-order UniPC BH2 on the paired MAGI-2 rectified-flow schedule."""
++import math
++
++import torch
++
++NAME = "unipc2_bh2_logsnr"
++SHIFTED = "unipc2_bh2_shifted"
++
++
++def shifted_pair(steps, video_shift, audio_shift, loras=None):
++    """Use exactly the two native Euler grids, including any delayed LoRA warmup."""
++    from .lora import schedule as lora_schedule
++    from .native.sampling import _shift
++
++    times = lora_schedule(loras, steps)
++    return _shift(times, float(video_shift)), _shift(times, float(audio_shift))
++
++
++def schedule(steps, shift):
++    """Include pure noise and clean endpoints outside the finite Euler-16 window."""
++    if steps < 3:
++        t = torch.linspace(1., 0., steps + 1, dtype=torch.float64)
++    else:
++        bound = math.log(15)
++        u = torch.sigmoid(torch.linspace(bound, -bound, steps - 1, dtype=torch.float64))
++        t = torch.cat((u.new_ones(1), u, u.new_zeros(1)))
++    return (shift * t / (1 + (shift - 1) * t)).float()
++
++
++class UniPC2:
++    """One history per clip and modality. Each call consumes one velocity evaluation."""
++
++    def __init__(self):
++        self.reset()
++
++    def reset(self):
++        self.state = {}
++
++    def advance(self, x, velocity, sigma, target):
++        s, t = float(sigma), float(target)
++        clean = x - s * velocity.float()
++        if t == 0:
++            self.reset()
++            return clean
++
++        old = self.state
++        if old:
++            # Correct the previous predictor with the newly available clean estimate.
++            x = old["base"] + old["weight"] * (
++                old["history"] + old["correct"] * (clean - old["clean"])
++            )
++        ratio = t / s
++        weight = 1 - ratio
++        base = ratio * x + weight * clean
++        if s == 1:
++            # At pure noise log-SNR is -infinity. Start with a first-order step.
++            self.reset()
++            return base
++
++        h = math.log((1 - t) * s / (t * (1 - s)))
++        result, history, correct = base, 0., .5
++        if old:
++            r = -old["h"] / h
++            b = math.expm1(-h)
++            b1 = (b / (-h) - 1) / b
++            b2 = (2 * (b / (-h) - 1) / (-h) - 1) / b
++            a = (b2 - b1) / (r - 1)
++            slope = (old["clean"] - clean) / r
++            result = base + .5 * weight * slope
++            history, correct = a * slope, b1 - a
++        self.state = dict(base=base, weight=weight, history=history, correct=correct, clean=clean, h=h)
++        return result

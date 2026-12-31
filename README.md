@@ -1,18 +1,20 @@
 # MAGI-2 Q3 for ComfyUI on Windows
 
-Generate a video with stereo audio from one text prompt using Sand AI’s MAGI-2, Atomic Chat’s W3A8 weights and the Triton sampler. This community package includes a simple ComfyUI app and an editable node graph. Both run locally on an NVIDIA GPU.
+Generate video with stereo sound on Windows using [Atomic Chat’s W3A8 model](https://huggingface.co/AtomicChat/MAGI-2-W3A8) and ComfyUI. Both the app and the editable workflow now default to **UniPC2 BH2 LogSNR, 8 steps**. Choose **Euler** in the same Sampler control for the original 16-step run.
+
+On an RTX 4070 Ti SUPER with 16 GB VRAM and 64 GB RAM, sampling took **12 min 18 s with UniPC2** and **24 min 39 s with Euler** for the same lake scene. [See the benchmark](#sampler-benchmark) and [compare both clips offline](benchmarks/comparison.html).
 
 > [!IMPORTANT]
 > **Non-commercial use only under the [MAGI Model Community License](LICENSE).** Copyright © 2026 SANDAI PTE. LIMITED. All rights reserved. The agreement covers the MAGI materials and restricts use of outputs. Commercial use, including internal evaluation by a for-profit organization, requires prior written authorization from Sand AI. Review Sections III–V, including the restrictions on redistribution and using materials or outputs to train or improve other AI models, and Annex 1 on acceptable use. Keep the [license](LICENSE) and [notices](NOTICE) with redistributed copies.
 
-[Install](#installation) · [Add live progress](#4-add-the-app-progress-bar) · [Get the models](#model-downloads) · [Use a second drive](#using-a-second-drive) · [Run the app](#first-run) · [Fix a problem](#troubleshooting)
+[Install](#installation) · [Upgrade](#upgrading-an-existing-installation) · [Get the models](#model-downloads) · [Use a second drive](#using-a-second-drive) · [Run](#first-run) · [Troubleshoot](#troubleshooting)
 
-| Open this file | Best for | Starting settings |
+| Workflow | Controls | Starting settings |
 |---|---|---|
-| [MAGI-2.app.json](workflows/MAGI-2.app.json) | A form with prompt, width, height, duration, frame rate and seed | 864 × 480, 25 fps, 3 seconds |
-| [MAGI-2-Q3-Windows.json](workflows/MAGI-2-Q3-Windows.json) | Editing the full five-node graph | 640 × 352, 12.5 fps, 5 seconds |
+| [MAGI-2.app.json](workflows/MAGI-2.app.json) | Prompt, optional image references, sampler, size, duration, frame rate and seed | 864 × 480, 25 fps, 3 seconds |
+| [MAGI-2-Q3-Windows.json](workflows/MAGI-2-Q3-Windows.json) | Editable five-node graph with a text prompt | 640 × 352, 12.5 fps, 5 seconds |
 
-Both presets use one prompt, 16 steps, seed 42, Triton and MP4 output. The local Atomic nodes in this release support text input. No reference image, API key or cloud generation account is needed. The app’s resolution controls use 16-pixel increments.
+Both use local W3A8 weights, Triton, seed 42, no LoRA and MP4 output. A text prompt is enough. The app also supports [one to four image references](#using-image-references) with an optional Wan VAE. Both workflows require the [sampler nodes](#5-install-the-magi-2-app-nodes).
 
 ## Before you start
 
@@ -21,16 +23,42 @@ Both presets use one prompt, 16 steps, seed 42, Triton and MP4 output. The local
 - **Software** — Start with a working NVIDIA installation of [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Git for Windows](https://git-scm.com/download/win) and PowerShell. Confirm that ComfyUI can already run a local GPU workflow.
 - **Tested environment** — ComfyUI 0.50.0, frontend 1.62.3, Python 3.13.12, PyTorch 2.12.1+cu130, triton-windows 3.5.1.post24, comfy-kitchen 0.2.45 and Transformers 5.17.0. The Windows fix uses internal PyTorch operators. Other builds may behave differently.
 
-### Measured runs
+## Sampler benchmark
 
-These are completed runs on the Windows machine above with the patched sampler, one prompt and 16 steps. Times include prompt encoding and decoding. Frame counts follow MAGI-2’s temporal rounding.
+One complete run per sampler on the Windows machine above. Both used the same W3A8 checkpoint, identical prompt embeddings, seed 42 and exact sampling with video shift 7 and audio shift 3. A 3-second request at 864 × 480 and 25 fps produced 78 frames (3.12 seconds) with 44.1 kHz stereo audio in each run.
 
-| Size | FPS | Requested duration | Frames | Elapsed |
-|---|---:|---:|---:|---:|
-| 640 × 352 | 12.5 | 3 s | 41 | 15 min 08 s |
-| 864 × 480 | 25 | 3 s | 78 | 24 min 30 s |
+| Sampler | Steps | Sampling | Total | Peak active VRAM | Peak process RAM |
+|---|---:|---:|---:|---:|---:|
+| **UniPC2 BH2 LogSNR** | **8** | **12m 17.6s** | **12m 33.5s** | 7.92 GiB | 18.11 GiB |
+| Euler | 16 | 24m 38.9s | 24m 54.9s | 7.90 GiB | 18.15 GiB |
 
-Drive throughput, free memory, prompt length and GPU load affect runtime. Atomic Chat’s [12 GB RTX 5070 benchmark](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/tree/b0d7d29b01dca3b51b0d142522d884532cea11e3/benchmarks/rtx-5070-q3) used a separate Linux CUDA executable. Its timing and VRAM figures apply to that configuration.
+**UniPC2 cut sampling time by 50.1%** and saved about 12 minutes 21 seconds overall. Both averaged about 92 seconds per step. The speedup came from running half as many steps.
+
+**Compare the results.** Download [comparison.html](benchmarks/comparison.html) using GitHub’s **Download raw file** button or open it from the extracted ZIP. Both AI-generated videos and their audio tracks are embedded. Open it in a browser, switch between side-by-side and split view, step through frames and choose which clip to hear. [Timing data and per-step measurements](benchmarks/results.json) are available as JSON.
+
+> A single drop of water lands on a still blue lake at sunrise. The camera follows the widening ripples. Soft wind and distant birds.
+
+The two clips look similar in this scene. At 0.32 seconds, Euler already shows a splash ring. UniPC2 keeps the drop rounded for one extra frame. The sun’s reflection is brighter in UniPC2. Both soundtracks include the splash and distant birds. This single test says little about fast action, faces, dialogue or image references.
+
+<details>
+<summary>Measurement method and reproduction</summary>
+
+1. Use the app’s default lake prompt and settings. Keep **Image references** off. Select **Euler** and run once. Switch **Sampler** to **UniPC2 BH2 LogSNR (8 steps)** and run again with seed 42. Each benchmark run used a fresh process with ComfyUI Desktop’s CUDA allocator.
+2. Both runs used a 12 GiB RAM cache limit, zero dedicated GPU weight cache and two cached expert layers. The benchmark explicitly matched UniPC2’s RAM limit to Euler’s because automatic sizing would have lowered it to 11 GiB. The release preserves Atomic’s automatic limits.
+3. Sampling covers the sampler call, including setup and cleanup. Total time adds prompt encoding, decoding and MP4 export. It excludes application startup. Memory figures cover sampling. VRAM is peak active PyTorch allocation. RAM is the sampled peak resident size of the process. Neither measures all memory in use on the computer.
+
+Drive throughput, free memory, prompt length and GPU load affect results. Atomic Chat’s [12 GB RTX 5070 benchmark](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/tree/b0d7d29b01dca3b51b0d142522d884532cea11e3/benchmarks/rtx-5070-q3) used a different Linux CUDA executable.
+
+</details>
+
+## Upgrading an existing installation
+
+Keep your existing W3A8 weights, encoder and decoders. UniPC2 needs no extra checkpoint or LoRA. Save any custom workflows under separate names and stop ComfyUI before updating.
+
+1. Extract the latest ZIP and run [step 1](#1-locate-your-comfyui-instance) to set the PowerShell variables. Check that your Atomic checkout matches the revision in [step 2](#2-install-the-atomic-node-pack).
+2. Run [step 3](#3-apply-the-windows-and-unipc2-patches). It skips patches already installed on the pinned version.
+3. Update the [progress panel](#4-add-the-app-progress-bar) if you use it, then install the [sampler nodes](#5-install-the-magi-2-app-nodes). Move older copies of these extension folders outside `custom_nodes` first.
+4. Restart ComfyUI, refresh the frontend and open the **new** JSON files from `workflows/`. Existing saved workflows keep their own settings. If you only see the old controls, check which workflow you opened.
 
 ## Installation
 
@@ -59,9 +87,10 @@ For either layout, run the following checks before proceeding.
 $Node = Join-Path $Comfy 'custom_nodes\ComfyUI-MAGI2-Atomic'
 $Models = Join-Path $Comfy 'models'
 $Patch = Join-Path $Kit 'patches\windows-attention.patch'
+$UniPC = Join-Path $Kit 'patches\unipc2.patch'
 $Rev = 'b0d7d29b01dca3b51b0d142522d884532cea11e3'
 
-foreach ($Path in @($Py, $Models, $Patch, (Join-Path $Comfy 'main.py'))) {
+foreach ($Path in @($Py, $Models, $Patch, $UniPC, (Join-Path $Comfy 'main.py'))) {
     if (-not (Test-Path -LiteralPath $Path)) { throw "Check this path first: $Path" }
 }
 git --version
@@ -101,38 +130,54 @@ if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
 & $Py -s -c "import triton, torch, comfy_kitchen, transformers, huggingface_hub; print(triton.__version__, torch.__version__, transformers.__version__)"
 ```
 
-### 3. Apply the Windows attention fix
+### 3. Apply the Windows and UniPC2 patches
 
-The upstream Triton path selects `Flash H8` and directly calls PyTorch’s Flash Attention operator. Some Windows builds lack that operator. The [patch](patches/windows-attention.patch) changes only `backend/attention.py`. It preserves Flash Attention when compiled in and otherwise uses PyTorch’s memory-efficient attention. It trims padded log-sum-exp rows before applying MAGI-2’s learned attention sinks.
+The [attention patch](patches/windows-attention.patch) retains Flash Attention on supported builds. On Windows builds without that operator, it uses PyTorch’s memory-efficient attention and trims padded log-sum-exp rows. The [UniPC2 patch](patches/unipc2.patch) adds the solver and routes its paired video and audio updates through Atomic’s existing Triton loop. Both patches target the pinned revision above.
 
 ```powershell
-git -C "$Node" apply --check "$Patch"
-if ($LASTEXITCODE -ne 0) { throw 'Patch check failed. See Troubleshooting before continuing.' }
-git -C "$Node" apply "$Patch"
-if ($LASTEXITCODE -ne 0) { throw 'Patch failed' }
-git -C "$Node" diff --stat
+if ((git -C "$Node" rev-parse HEAD) -ne $Rev) { throw 'Check the Atomic revision in step 2.' }
+foreach ($File in @($Patch, $UniPC)) {
+    git -C "$Node" apply --reverse --check --quiet "$File"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Already applied $File"
+        continue
+    }
+    git -C "$Node" apply --check "$File"
+    if ($LASTEXITCODE -ne 0) { throw "Patch check failed for $File. Check the revision and local edits." }
+    git -C "$Node" apply "$File"
+    if ($LASTEXITCODE -ne 0) { throw "Could not apply $File" }
+}
 & $Py -s "$Kit\tools\check_attention.py" "$Node"
 ```
 
-Expect two `PASS` lines. This small GPU test checks padding and compares selected outputs to a full-precision reference. It needs no model downloads. A log line reporting `Flash H8` can still appear after patching because the outer mode name stays the same.
+Expect two `PASS` lines from the attention test. It uses the GPU without loading model weights. The log may still say `Flash H8` when the fallback runs.
 
 ### 4. Add the app progress bar
 
-The [progress extension](extensions/ComfyUI-MAGI2-Progress) adds a live panel above **Run** in App mode. It works with existing copies of `MAGI-2.app.json`. The JSON alone does not install it. If you already have a working MAGI-2 setup, follow step 1 to set `$Kit` and `$Comfy`, then run just this step. No new Python packages or model downloads are needed for the panel.
-
-Save any open edits and stop ComfyUI. Copy the extension folder into the same instance as the Atomic nodes.
+The optional [progress extension](extensions/ComfyUI-MAGI2-Progress) shows sampling progress above **Run**. To update it, move the previous `ComfyUI-MAGI2-Progress` folder outside `custom_nodes` while ComfyUI is stopped.
 
 ```powershell
 $ProgressSource = Join-Path $Kit 'extensions\ComfyUI-MAGI2-Progress'
 $ProgressDest = Join-Path $Comfy 'custom_nodes\ComfyUI-MAGI2-Progress'
-if (Test-Path -LiteralPath $ProgressDest) { throw 'Progress extension already installed. See update instructions below.' }
+if (Test-Path -LiteralPath $ProgressDest) { throw 'Back up the old progress extension outside custom_nodes first.' }
 Copy-Item -LiteralPath $ProgressSource -Destination $ProgressDest -Recurse -ErrorAction Stop
-Get-Item -LiteralPath "$ProgressDest\__init__.py", "$ProgressDest\web\magi-progress.js"
 ```
 
-Start ComfyUI again after installation and refresh the frontend. Open the MAGI-2 app and look for **MAGI-2 · Ready** above the run controls. To update or uninstall the panel, stop ComfyUI and move the old `ComfyUI-MAGI2-Progress` directory outside `custom_nodes`. For an update, repeat the copy from the new release. Restart and refresh.
+**Step 4 of 8 · 50%** means half of UniPC2 sampling is complete. The panel also tracks Euler’s 16 steps. Time per step can vary. Encoding, decoding and saving have separate labels.
 
-During sampling, **Step 10 of 16 · 62.5%** means the sampler has completed ten steps. Triton reports each layer, so the percentage advances within a step. This measures sampling work, not elapsed time or the entire render. Encoding, decoding and saving have separate status labels. **Complete** appears after ComfyUI reports success. Cached stages can be skipped. The graph view keeps its usual node progress bar.
+### 5. Install the MAGI-2 app nodes
+
+**Required for both workflows**, including prompt-only use. The [extension](extensions/ComfyUI-MAGI2-References) supplies `Magi2AppSampler` and `Magi2AppEncode`. Its name includes References because it also handles optional images.
+
+```powershell
+$RefSource = Join-Path $Kit 'extensions\ComfyUI-MAGI2-References'
+$RefDest = Join-Path $Comfy 'custom_nodes\ComfyUI-MAGI2-References'
+if (Test-Path -LiteralPath $RefDest) { throw 'Back up the old reference extension outside custom_nodes first.' }
+Copy-Item -LiteralPath $RefSource -Destination $RefDest -Recurse -ErrorAction Stop
+Get-Item -LiteralPath "$RefDest\__init__.py", "$RefDest\web\references.js", "$Node\backend\unipc_rf.py"
+```
+
+If you already have all the models, continue to [First run](#first-run).
 
 ## Model downloads
 
@@ -228,12 +273,28 @@ The node also finds `audio_latent_stats.safetensors` directly under `models/diff
 
 </details>
 
+### Using image references
+
+**Optional and experimental.** Reference mode reuses the same W3A8 model and Qwen encoder. It also needs [Wan2.2_VAE.pth](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/blob/main/Wan2.2_VAE.pth) (about 2.8 GB) to encode images. The 57-file checker covers the base setup only. Download just this file into your ComfyUI VAE directory with the following PowerShell command.
+
+```powershell
+& $Py -s -c "import sys; from huggingface_hub import hf_hub_download; print(hf_hub_download('Wan-AI/Wan2.2-TI2V-5B', 'Wan2.2_VAE.pth', local_dir=sys.argv[1]))" "$Models\vae"
+if ($LASTEXITCODE -ne 0) { throw 'Wan download failed.' }
+$WanHash = (Get-FileHash -LiteralPath "$Models\vae\Wan2.2_VAE.pth" -Algorithm SHA256).Hash
+if ($WanHash -ne '20eb789667fa5e60e7516bf509512f6cb61f01b0aa0695eadaea930c13892b36') { throw 'Unexpected Wan file. Check the published SHA256 before use.' }
+```
+
+1. Open the new **MAGI-2** app, switch **Image references** on and choose or drop one to four PNG, JPEG or WebP files. Wait for their previews. Click a thumbnail to replace it or × to remove it. Removing an image renumbers the ones that follow.
+2. Refer to the thumbnails in order as `ref_1`, `ref_2`, `ref_3` and `ref_4`. For example, with a person first and a location second, try “The person in ref_1 walks through the courtyard in ref_2. The camera follows from behind.” Use one prompt. These images guide the clip and do not set the first frame.
+3. Start with a short clip at 640 × 352 and 12.5 fps. Each image adds tokens and increases memory use. The timing table covers text-only runs. Full image-conditioned generation with the real Wan VAE on a 16 GB card is still unverified.
+4. Switch **Image references** off to ignore all selected images and run directly from the prompt. Uploaded files remain in the ComfyUI input folder under `magi2-references`. Saved workflows can retain filenames. Clear the slots before sharing a customized workflow.
+
 ## First run
 
 1. Start or fully restart ComfyUI. Check the startup log for a successful import of `ComfyUI-MAGI2-Atomic`.
 2. For the form, open `workflows/MAGI-2.app.json` in ComfyUI. To keep it in **Apps**, save it with **App** as the opening mode. Alternatively, on a standard single-user installation, copy the file into `ComfyUI/user/default/workflows/` with its `.app.json` extension intact and refresh the Apps panel. On older frontends use the regular graph.
 3. For the node graph, drag `workflows/MAGI-2-Q3-Windows.json` onto the canvas. Replace the sample text in **Text prompt**. The decoder feeds images, audio and FPS into **Create Video** automatically.
-4. For a lighter first run, set **640 × 352**, **3 seconds**, **12.5 fps** and **one run**. Keep the graph at 16 steps. Describe the subject, movement, camera and sounds. Use a single prompt. A line containing `---` separates prompts into a batch and increases resource use.
+4. For a lighter first run, set **640 × 352**, **3 seconds**, **12.5 fps** and **one run**. Leave **Sampler** on **UniPC2 BH2 LogSNR (8 steps)** for the faster preset. Choose **Euler** for the original run. The graph’s **Euler steps** field defaults to 16 and only affects Euler. Describe the subject, movement, camera and sounds. Use a single prompt. A line containing `---` separates prompts into a batch and increases resource use.
 5. Click **Run**. The first run may compile Triton kernels. Find the result in the app or ComfyUI’s output directory. The app uses `video/MAGI-2/` and the graph uses `video/Atomic/`.
 
 **Example prompt**
@@ -246,6 +307,7 @@ Choose multiples of 16 for both dimensions. Swap 864 × 480 to 480 × 864 for po
 
 | Setting | Value | Reason |
 |---|---|---|
+| Sampler | UniPC2 BH2 LogSNR (8 steps) | Switch to Euler for the original 16-step preset. The saved `steps` field controls Euler only. |
 | Text encoder | `auto` | Selects the Qwen3.5-27B W4A8 file when present |
 | `standalone_w4a8` | Off | Runs Qwen inside ComfyUI |
 | Model and engine | `magi2_w3a8` and `Triton` | Uses the local Q3 weights without the Linux native executable |
@@ -257,6 +319,8 @@ Choose multiples of 16 for both dimensions. Swap 864 × 480 to 480 × 864 for po
 
 | Symptom | What to check |
 |---|---|
+| Missing `Magi2AppSampler` or `Magi2AppEncode` | Install the extension from step 5, restart the backend and open the updated workflow. |
+| Missing UniPC2 patch or `unipc_rf` | Check the Atomic revision and rerun step 3 in the active installation. Restart the backend. |
 | Missing `AtomicMagi2Encode`, `AtomicMagi2Sampler` or `AtomicMagi2Decode` | Check the installed pack name, its import traceback, the Python executable and `pip check`. The separate upstream `MAGI2W4A8*` workflow uses different nodes. |
 | `USE_FLASH_ATTENTION was not enabled for build` | Run the attention test against the node folder actually loaded, then restart the backend. Reloading the frontend alone leaves the previous Python code active. |
 | Patch check fails | Run `git -C "$Node" apply --reverse --check "$Patch"`. Success usually means it is already applied. If both checks fail, check the commit and local edits. Avoid forcing the patch onto a different revision. |
@@ -271,19 +335,24 @@ Choose multiples of 16 for both dimensions. Swap 864 × 480 to 480 × 864 for po
 
 ### Updates and rollback
 
-This patch is a local change to the Atomic pack. An update may conflict with it or replace it. Keep your previous working revision and configuration. To remove only this patch, stop ComfyUI, run the commands below and restart. This restores the original attention behavior, including its Flash Attention requirement.
+Keep a backup before updating the Atomic checkout. Updates can overwrite the patched files. Rerun step 3 after restoring the supported revision.
+
+To switch back to 16 steps, select **Euler**. To remove the UniPC2 code as well, stop ComfyUI, back up any edits, and reverse the sampler patch. This leaves the Windows attention fix in place.
 
 ```powershell
-git -C "$Node" apply --reverse --check "$Patch"
-if ($LASTEXITCODE -ne 0) { throw 'The file has changed. Inspect the diff before reverting.' }
-git -C "$Node" apply --reverse "$Patch"
+git -C "$Node" apply --reverse --check "$UniPC"
+if ($LASTEXITCODE -ne 0) { throw 'Inspect local changes before reverting.' }
+git -C "$Node" apply --reverse "$UniPC"
 ```
+
+After reversal, select Euler before running. To restore the upstream attention behavior separately, repeat the two Git commands with `$Patch` in place of `$UniPC`. Windows builds without Flash Attention need the fallback.
 
 ## Credits and modifications
 
 This independent community integration uses [Sand AI MAGI-2](https://github.com/SandAI-org/MAGI-2), [Atomic Chat’s quantization](https://huggingface.co/AtomicChat/MAGI-2-W3A8) and [Atomic’s ComfyUI nodes](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic), based on [Alisson Anjos’ MAGI-2-ComfyUI](https://github.com/alisson-anjos/MAGI-2-ComfyUI). Thanks to the Qwen, TurboVAED, EAR VAE, ComfyUI and Triton contributors.
 
 - The graph adapts [Atomic’s single-clip Q3 example](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/benchmarks/rtx-5070-q3/workflow.json) to ComfyUI’s editable graph format with Triton, in-process encoding, Windows cache settings and explicit video links.
-- The app adds the six labeled inputs, a different prompt and a three-second preset. The patch modifies `backend/attention.py` as described above. The checker and manifest are installation aids.
+- The UniPC2 patch adds [Alisson Anjos’ solver](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/a79a0ca5eb4339a11a14d3ae09f01cd1c369d10e/backend/unipc_rf.py) unchanged as `backend/unipc_rf.py`. It modifies `backend/pipeline.py` to use independent per-clip video and audio histories with the existing Atomic kernels. Both JSON workflows use the new sampler selector.
+- The app adds labeled controls, a different prompt and a three-second preset. The reference extension adapts Atomic’s Triton sampler to pass the same ordered images to the bundled Qwen and Wan encoders, following [Alisson’s reference workflow](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/main/examples/r2v_low_vram.json). The Windows attention patch modifies `backend/attention.py` as described above. The checker and manifest are installation aids.
 - The optional progress panel reads ComfyUI execution events in the frontend. It leaves the sampler, saved workflows and video settings unchanged.
-- The package contains no model weights, generated media, private prompts, ComfyUI installation or compiled sampler. Model sources and their own terms remain with their respective publishers. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [upstream changes](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/CHANGES.md).
+- The offline benchmark viewer embeds the two AI-generated lake clips. The package contains no model weights, private prompts, ComfyUI installation or compiled sampler. Model sources and their own terms remain with their respective publishers. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [upstream changes](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/CHANGES.md).

@@ -1,36 +1,27 @@
 {
   "id": "a59b7051-ff96-42b5-bb9a-a7462890eb1f",
-  "revision": 0,
+  "revision": 3,
   "last_node_id": 5,
   "last_link_id": 6,
   "nodes": [
     {
       "id": 1,
-      "type": "AtomicMagi2Encode",
+      "type": "Magi2AppEncode",
       "pos": [
         35,
         120
       ],
       "size": [
         402,
-        325
+        395
       ],
       "flags": {},
       "order": 0,
       "mode": 0,
       "properties": {
-        "Node name for S&R": "AtomicMagi2Encode"
+        "Node name for S&R": "Magi2AppEncode"
       },
       "inputs": [
-        {
-          "localized_name": "text_encoder",
-          "name": "text_encoder",
-          "type": "COMBO",
-          "widget": {
-            "name": "text_encoder"
-          },
-          "link": null
-        },
         {
           "label": "Prompt",
           "localized_name": "prompts",
@@ -42,14 +33,58 @@
           "link": null
         },
         {
-          "localized_name": "standalone_w4a8",
-          "name": "standalone_w4a8",
-          "shape": 7,
+          "name": "use_references",
+          "localized_name": "use_references",
+          "label": "Image references",
           "type": "BOOLEAN",
           "widget": {
-            "name": "standalone_w4a8"
+            "name": "use_references"
           },
           "link": null
+        },
+        {
+          "name": "ref_1",
+          "localized_name": "ref_1",
+          "label": "ref_1 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_1"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_2",
+          "localized_name": "ref_2",
+          "label": "ref_2 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_2"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_3",
+          "localized_name": "ref_3",
+          "label": "ref_3 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_3"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_4",
+          "localized_name": "ref_4",
+          "label": "ref_4 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_4"
+          },
+          "link": null,
+          "shape": 7
         }
       ],
       "outputs": [
@@ -63,36 +98,42 @@
           ]
         }
       ],
-      "title": "Prompt",
+      "title": "Prompt and image references",
       "widgets_values": [
-        "auto",
         "A single drop of water lands on a still blue lake at sunrise. The camera follows the widening ripples. Soft wind and distant birds.",
-        false
+        false,
+        "",
+        "",
+        "",
+        ""
       ],
       "widgets_values_named": {
-        "text_encoder": "auto",
         "prompts": "A single drop of water lands on a still blue lake at sunrise. The camera follows the widening ripples. Soft wind and distant birds.",
-        "standalone_w4a8": false
+        "use_references": false,
+        "ref_1": "",
+        "ref_2": "",
+        "ref_3": "",
+        "ref_4": ""
       },
       "color": "#223b39",
       "bgcolor": "#172b2a"
     },
     {
       "id": 2,
-      "type": "AtomicMagi2Sampler",
+      "type": "Magi2AppSampler",
       "pos": [
         492,
         120
       ],
       "size": [
-        294,
-        465
+        360,
+        430
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "properties": {
-        "Node name for S&R": "AtomicMagi2Sampler"
+        "Node name for S&R": "Magi2AppSampler"
       },
       "inputs": [
         {
@@ -166,7 +207,8 @@
           "widget": {
             "name": "steps"
           },
-          "link": null
+          "link": null,
+          "label": "Euler steps"
         },
         {
           "label": "Seed",
@@ -223,6 +265,17 @@
             "name": "pinned_cache_gib"
           },
           "link": null
+        },
+        {
+          "name": "sampling",
+          "label": "Sampler",
+          "localized_name": "Sampler",
+          "type": "COMBO",
+          "shape": 7,
+          "widget": {
+            "name": "sampling"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -258,7 +311,8 @@
         0,
         "Off",
         1,
-        0
+        0,
+        "UniPC2 BH2 LogSNR (8 steps)"
       ],
       "widgets_values_named": {
         "model": "magi2_w3a8",
@@ -274,7 +328,8 @@
         "vram_cache_gib": 0,
         "lora": "Off",
         "strength": 1,
-        "pinned_cache_gib": 0
+        "pinned_cache_gib": 0,
+        "sampling": "UniPC2 BH2 LogSNR (8 steps)"
       },
       "color": "#182238",
       "bgcolor": "#141419"
@@ -283,7 +338,7 @@
       "id": 3,
       "type": "AtomicMagi2Decode",
       "pos": [
-        841,
+        907,
         120
       ],
       "size": [
@@ -380,7 +435,7 @@
       "id": 4,
       "type": "CreateVideo",
       "pos": [
-        1156,
+        1222,
         120
       ],
       "size": [
@@ -489,7 +544,7 @@
       "id": 5,
       "type": "SaveVideo",
       "pos": [
-        1466,
+        1532,
         120
       ],
       "size": [
@@ -627,10 +682,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.7261021447140381,
+      "scale": 0.7,
       "offset": [
-        771.3486583250974,
-        595.5643146176367
+        96,
+        285
       ]
     },
     "linearData": {
@@ -640,6 +695,20 @@
           "prompts",
           {
             "description": "Describe the scene, movement, camera and sound."
+          }
+        ],
+        [
+          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:1:use_references",
+          "use_references",
+          {
+            "description": "Off for prompt only. On for 1–4 images."
+          }
+        ],
+        [
+          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:sampling",
+          "sampling",
+          {
+            "description": "UniPC2 8 steps · Euler 16 steps"
           }
         ],
         [

@@ -1,0 +1,75 @@
+{
+  "hardware": "RTX 4070 Ti SUPER 16 GB, 64 GB RAM, Windows",
+  "model": "Atomic Chat MAGI-2 W3A8",
+  "engine": "Triton",
+  "prompt": "A single drop of water lands on a still blue lake at sunrise. The camera follows the widening ripples. Soft wind and distant birds.",
+  "seed": 42,
+  "resolution": [
+    864,
+    480
+  ],
+  "fps": 25,
+  "requested_seconds": 3,
+  "frames": 78,
+  "output_seconds": 3.12,
+  "ram_cache_gib": 12,
+  "vram_cache_gib": 0,
+  "lora": false,
+  "video_shift": 7,
+  "audio_shift": 3,
+  "scheduler": "magi2_shifted",
+  "runs": {
+    "euler": {
+      "sampler": "euler",
+      "steps": 16,
+      "sampling_seconds": 1478.862,
+      "encoding_seconds": 8.185,
+      "decoding_seconds": 6.713,
+      "export_seconds": 1.187,
+      "total_seconds": 1494.947,
+      "peak_sampling_vram_gib": 7.901,
+      "peak_sampling_process_ram_gib": 18.149,
+      "auto_ram_limit_gib": 12.0,
+      "step_seconds": [
+        94.585,
+        95.302,
+        93.877,
+        93.29,
+        93.473,
+        91.644,
+        91.313,
+        92.321,
+        91.399,
+        91.998,
+        90.769,
+        90.627,
+        91.2,
+        91.249,
+        92.577,
+        92.039
+      ]
+    },
+    "unipc": {
+      "sampler": "unipc2_bh2_logsnr",
+      "steps": 8,
+      "sampling_seconds": 737.637,
+      "encoding_seconds": 7.754,
+      "decoding_seconds": 6.808,
+      "export_seconds": 1.294,
+      "total_seconds": 753.492,
+      "peak_sampling_vram_gib": 7.918,
+      "peak_sampling_process_ram_gib": 18.108,
+      "auto_ram_limit_gib": 11,
+      "step_seconds": [
+        94.085,
+        92.067,
+        91.872,
+        91.809,
+        92.006,
+        91.32,
+        91.939,
+        91.398
+      ]
+    }
+  }
+}

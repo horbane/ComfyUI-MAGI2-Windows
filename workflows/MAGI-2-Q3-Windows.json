@@ -1,6 +1,6 @@
 {
   "id": "cf458161-18b3-404c-a3df-137c2c0c9de6",
-  "revision": 0,
+  "revision": 1,
   "last_node_id": 5,
   "last_link_id": 6,
   "nodes": [
@@ -48,24 +48,160 @@
     },
     {
       "id": 2,
-      "type": "AtomicMagi2Sampler",
+      "type": "Magi2AppSampler",
       "title": "MAGI-2 sampler",
       "pos": [
         492,
         120
       ],
       "size": [
-        294,
-        465
+        360,
+        430
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "inputs": [
         {
+          "localized_name": "conditioning",
           "name": "conditioning",
           "type": "ATOMIC_MAGI_COND",
           "link": 1
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "engine",
+          "name": "engine",
+          "type": "COMBO",
+          "widget": {
+            "name": "engine"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null,
+          "label": "Width (px)"
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null,
+          "label": "Height (px)"
+        },
+        {
+          "label": "Frame rate (fps)",
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "COMBO",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "label": "Duration (seconds)",
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "FLOAT",
+          "widget": {
+            "name": "seconds"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null,
+          "label": "Euler steps"
+        },
+        {
+          "label": "Seed",
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ram_cache_gib",
+          "name": "ram_cache_gib",
+          "type": "INT",
+          "widget": {
+            "name": "ram_cache_gib"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "vram_cache_gib",
+          "name": "vram_cache_gib",
+          "type": "INT",
+          "widget": {
+            "name": "vram_cache_gib"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora",
+          "name": "lora",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength",
+          "name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "pinned_cache_gib",
+          "name": "pinned_cache_gib",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "pinned_cache_gib"
+          },
+          "link": null
+        },
+        {
+          "name": "sampling",
+          "label": "Sampler",
+          "localized_name": "Sampler",
+          "type": "COMBO",
+          "shape": 7,
+          "widget": {
+            "name": "sampling"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -85,7 +221,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AtomicMagi2Sampler"
+        "Node name for S&R": "Magi2AppSampler"
       },
       "widgets_values": [
         "magi2_w3a8",
@@ -101,7 +237,8 @@
         0,
         "Off",
         1.0,
-        0
+        0,
+        "UniPC2 BH2 LogSNR (8 steps)"
       ],
       "widgets_values_named": {
         "model": "magi2_w3a8",
@@ -117,7 +254,8 @@
         "vram_cache_gib": 0,
         "lora": "Off",
         "strength": 1.0,
-        "pinned_cache_gib": 0
+        "pinned_cache_gib": 0,
+        "sampling": "UniPC2 BH2 LogSNR (8 steps)"
       }
     },
     {
@@ -125,7 +263,7 @@
       "type": "AtomicMagi2Decode",
       "title": "Decode video and audio",
       "pos": [
-        841,
+        907,
         120
       ],
       "size": [
@@ -187,7 +325,7 @@
       "type": "CreateVideo",
       "title": "Create Video",
       "pos": [
-        1156,
+        1222,
         120
       ],
       "size": [
@@ -250,7 +388,7 @@
       "type": "SaveVideo",
       "title": "Save Video",
       "pos": [
-        1466,
+        1532,
         120
       ],
       "size": [
@@ -344,10 +482,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.82,
+      "scale": 0.7,
       "offset": [
-        38,
-        360
+        96,
+        285
       ]
     }
   },
