@@ -1,0 +1,83 @@
+{
+  "hardware": "RTX 4070 Ti SUPER 16 GB, 64 GB RAM, Windows",
+  "model": "Atomic Chat MAGI-2 W3A8",
+  "engine": "Triton",
+  "sampler": "unipc2_bh2_logsnr",
+  "steps": 8,
+  "seed": 42,
+  "prompt": "A single drop of water lands on a still blue lake at sunrise. The camera follows the widening ripples. Soft wind and distant birds.",
+  "resolution": [
+    864,
+    480
+  ],
+  "fps": 25,
+  "requested_seconds": 3,
+  "output_frames": 78,
+  "output_seconds": 3.12,
+  "audio_hz": 44100,
+  "audio_channels": 2,
+  "inputs": {
+    "sources": [
+      "Euler lake benchmark",
+      "UniPC2 lake benchmark"
+    ],
+    "images": 8,
+    "frame_indices_per_source": [
+      1,
+      10,
+      27,
+      49
+    ],
+    "videos": 2,
+    "standalone_audio": 2,
+    "seconds_per_clip": 2,
+    "video_audio_enabled": [
+      true,
+      false
+    ],
+    "encoded_audio_tracks": 3
+  },
+  "wan_image_dimensions": [
+    560,
+    320
+  ],
+  "wan_video_dimensions": [
+    368,
+    208
+  ],
+  "visual_token_budget": 10240,
+  "tokens": 42610,
+  "requested_ram_cache_gib": 12,
+  "auto_ram_limit_gib": 3,
+  "cached_expert_layers": 0,
+  "vram_cache_gib": 0,
+  "encoding_seconds": 18.447,
+  "sampling_seconds": 972.074,
+  "decoding_seconds": 10.253,
+  "export_seconds": 1.56,
+  "total_seconds": 1002.333,
+  "peak_sampling_vram_gib": 9.692,
+  "peak_process_rss_gib": 15.239,
+  "windows_process_gpu_snapshot_gib": {
+    "near_step": 5,
+    "dedicated": 11.935,
+    "shared": 1.094
+  },
+  "step_seconds": [
+    121.533,
+    122.526,
+    120.874,
+    121.633,
+    121.676,
+    121.843,
+    120.655,
+    120.739
+  ],
+  "notes": "One generation. Sampling VRAM is peak active PyTorch allocation. Process RSS was sampled during encoding, sampling and decoding. The earlier prompt-only run used a different cache limit. This test measures capacity and timing, not adherence to each reference.",
+  "initial_attempt": {
+    "tokens": 88144,
+    "windows_shared_gpu_memory_gib": 6.12,
+    "completed": false,
+    "reason": "Stopped before layer 10 of the first step due to memory pressure."
+  }
+}

@@ -2,7 +2,7 @@
 
 Generate video with stereo sound on Windows using [Atomic Chat’s W3A8 model](https://huggingface.co/AtomicChat/MAGI-2-W3A8) and ComfyUI. Both the app and the editable workflow now default to **UniPC2 BH2 LogSNR, 8 steps**. Choose **Euler** in the same Sampler control for the original 16-step run.
 
-On an RTX 4070 Ti SUPER with 16 GB VRAM and 64 GB RAM, sampling took **12 min 18 s with UniPC2** and **24 min 39 s with Euler** for the same lake scene. [See the benchmark](#sampler-benchmark) and [compare both clips offline](benchmarks/comparison.html).
+On an RTX 4070 Ti SUPER with 16 GB VRAM and 64 GB RAM, sampling took **12 min 18 s with UniPC2** and **24 min 39 s with Euler** for the same lake scene. [See the benchmark](#sampler-benchmark) and [compare both clips offline](benchmarks/comparison.html). The [12-reference test](#12-reference-benchmark) uses the same output settings.
 
 > [!IMPORTANT]
 > **Non-commercial use only under the [MAGI Model Community License](LICENSE).** Copyright © 2026 SANDAI PTE. LIMITED. All rights reserved. The agreement covers the MAGI materials and restricts use of outputs. Commercial use, including internal evaluation by a for-profit organization, requires prior written authorization from Sand AI. Review Sections III–V, including the restrictions on redistribution and using materials or outputs to train or improve other AI models, and Annex 1 on acceptable use. Keep the [license](LICENSE) and [notices](NOTICE) with redistributed copies.
@@ -11,10 +11,10 @@ On an RTX 4070 Ti SUPER with 16 GB VRAM and 64 GB RAM, sampling took **12 min 18
 
 | Workflow | Controls | Starting settings |
 |---|---|---|
-| [MAGI-2.app.json](workflows/MAGI-2.app.json) | Prompt, optional image references, sampler, size, duration, frame rate and seed | 864 × 480, 25 fps, 3 seconds |
+| [MAGI-2.app.json](workflows/MAGI-2.app.json) | Prompt, optional images, videos and audio, sampler, size, duration, frame rate and seed | 864 × 480, 25 fps, 3 seconds |
 | [MAGI-2-Q3-Windows.json](workflows/MAGI-2-Q3-Windows.json) | Editable five-node graph with a text prompt | 640 × 352, 12.5 fps, 5 seconds |
 
-Both use local W3A8 weights, Triton, seed 42, no LoRA and MP4 output. A text prompt is enough. The app also supports [one to four image references](#using-image-references) with an optional Wan VAE. Both workflows require the [sampler nodes](#5-install-the-magi-2-app-nodes).
+Both use local W3A8 weights, Triton, seed 42, no LoRA and MP4 output. A text prompt is enough. In the app, turn on **References** and click **+ Add Reference** to [mix up to 8 images, 2 videos and 2 audio clips](#using-references). Both workflows require the [sampler nodes](#5-install-the-magi-2-app-nodes).
 
 ## Before you start
 
@@ -43,7 +43,7 @@ The two clips look similar in this scene. At 0.32 seconds, Euler already shows a
 <details>
 <summary>Measurement method and reproduction</summary>
 
-1. Use the app’s default lake prompt and settings. Keep **Image references** off. Select **Euler** and run once. Switch **Sampler** to **UniPC2 BH2 LogSNR (8 steps)** and run again with seed 42. Each benchmark run used a fresh process with ComfyUI Desktop’s CUDA allocator.
+1. Use the app’s default lake prompt and settings. Keep **References** off. Select **Euler** and run once. Switch **Sampler** to **UniPC2 BH2 LogSNR (8 steps)** and run again with seed 42. Each benchmark run used a fresh process with ComfyUI Desktop’s CUDA allocator.
 2. Both runs used a 12 GiB RAM cache limit, zero dedicated GPU weight cache and two cached expert layers. The benchmark explicitly matched UniPC2’s RAM limit to Euler’s because automatic sizing would have lowered it to 11 GiB. The release preserves Atomic’s automatic limits.
 3. Sampling covers the sampler call, including setup and cleanup. Total time adds prompt encoding, decoding and MP4 export. It excludes application startup. Memory figures cover sampling. VRAM is peak active PyTorch allocation. RAM is the sampled peak resident size of the process. Neither measures all memory in use on the computer.
 
@@ -51,7 +51,26 @@ Drive throughput, free memory, prompt length and GPU load affect results. Atomic
 
 </details>
 
+## 12-reference benchmark
+
+The RTX 4070 Ti SUPER (16 GB VRAM, 64 GB RAM) completed one generation with **all 12 slots filled** using Atomic W3A8 and 8-step UniPC2. The run used the same lake prompt, seed 42 and 864 × 480 output at 25 fps as the earlier sampler test. Both produced 78 frames and stereo audio.
+
+| Input | Tokens | Encoding | Sampling | Total | Peak sampling VRAM |
+|---|---:|---:|---:|---:|---:|
+| Prompt only, earlier run | 32,565 | 7.8s | 12m 17.6s | 12m 33.5s | 7.92 GiB |
+| 8 images, 2 videos, 2 audio clips | 42,610 | 18.4s | 16m 12.1s | 16m 42.3s | 9.69 GiB |
+
+The 12-reference run took **4m 08.8s longer overall**. Atomic automatically reduced the requested 12 GiB RAM cache to 3 GiB, so no expert layers stayed cached. The earlier run used 12 GiB and cached two layers. The time difference reflects both the references and the changed cache. VRAM measures active PyTorch allocations during sampling. Total time includes encoding, sampling, decoding and export, excluding startup and uploads. [See the measurements](benchmarks/references.json).
+
+The first attempt used the original Wan reference sizes and reached 88,144 tokens. Windows reported about 6.1 GiB of shared GPU memory for the process. We stopped that attempt before layer 10 of the first step. With the app’s visual budget, Wan encoded the stills at 560 × 320 and the video inputs at 368 × 208. The 864 × 480 output setting stayed the same. A Windows snapshot near step 5 showed 11.94 GiB dedicated and 1.09 GiB shared for the benchmark process. These are point-in-time readings and include allocations outside active PyTorch tensors.
+
+**Test media.** The eight stills came from frames 1, 10, 27 and 49 (zero-based) of each [lake clip](benchmarks/comparison.html). Each clip also supplied its first two seconds as MP4 and WAV. The Euler video used its own sound, and the UniPC2 video was muted. The encoder saw three audio tracks in total. We kept the original prompt without numbered tags to measure the workload. This test confirms a completed render with these inputs. It does not establish how closely the model follows twelve distinct subjects, voices or movements.
+
+**Output check.** The render showed a water drop and ripples at sunrise. We saw texture artifacts in the background and heard a much louder soundtrack than in the prompt-only clip. For a new scene, start with the fewest files that describe it well and check the audio level before playback.
+
 ## Upgrading an existing installation
+
+**Already running the 8-step UniPC2 release?** Back up your app, stop ComfyUI and replace the entire `ComfyUI-MAGI2-References` folder using [step 5](#5-install-the-magi-2-app-nodes). Replace `MAGI-2.app.json`, restart ComfyUI, refresh the frontend and reopen the updated app. The Atomic patches and progress panel are unchanged. If you have the old image-reference setup, the existing Wan VAE works for video too.
 
 Keep your existing W3A8 weights, encoder and decoders. UniPC2 needs no extra checkpoint or LoRA. Save any custom workflows under separate names and stop ComfyUI before updating.
 
@@ -167,7 +186,7 @@ Copy-Item -LiteralPath $ProgressSource -Destination $ProgressDest -Recurse -Erro
 
 ### 5. Install the MAGI-2 app nodes
 
-**Required for both workflows**, including prompt-only use. The [extension](extensions/ComfyUI-MAGI2-References) supplies `Magi2AppSampler` and `Magi2AppEncode`. Its name includes References because it also handles optional images.
+**Required for both workflows**, including prompt-only use. The [extension](extensions/ComfyUI-MAGI2-References) supplies `Magi2AppSampler` and `Magi2AppEncode`. Install both the Python file and the web folder for the reference picker.
 
 ```powershell
 $RefSource = Join-Path $Kit 'extensions\ComfyUI-MAGI2-References'
@@ -273,9 +292,35 @@ The node also finds `audio_latent_stats.safetensors` directly under `models/diff
 
 </details>
 
-### Using image references
+### Using references
 
-**Optional and experimental.** Reference mode reuses the same W3A8 model and Qwen encoder. It also needs [Wan2.2_VAE.pth](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/blob/main/Wan2.2_VAE.pth) (about 2.8 GB) to encode images. The 57-file checker covers the base setup only. Download just this file into your ComfyUI VAE directory with the following PowerShell command.
+Leave **References** off for prompt-only generation. Turn it on in **MAGI-2** to mix up to **12 references** in any order. The regular five-node graph still uses text input.
+
+| Type | Maximum | Accepted files | Guidance |
+|---|---:|---|---|
+| Images | 8 | PNG, JPEG, WebP | Use a character, object or setting as a visual guide. |
+| Videos | 2 | MP4, MOV, WebM, MKV | Each clip can guide motion and camera work. Uncheck **Use video audio if present** to ignore that clip’s soundtrack. |
+| Standalone audio | 2 | WAV, FLAC, MP3, M4A, OGG, AAC | Use a sound as a reference for the generated audio. |
+
+A video with sound uses **one** slot. Its soundtrack leaves both standalone audio slots available. Video and audio clips should each be 2–30 seconds long. Start with 2 seconds. Large or long files can still exhaust memory. Browser previews depend on codec support. Try H.264 MP4 and WAV if needed.
+
+1. Click **+ Add Reference** to choose one or more files, or drop them on that button. **All types** lets you mix formats. Change the filter to pick a specific type.
+2. Wait for the upload to finish. Check the numbered cards. Click the card heading to replace a file or **×** to remove it. Removing a file renumbers later cards, so check any affected prompt tags. The player volume affects preview playback only.
+3. Write one prompt using the displayed numbers from `ref_1` to `ref_12`. For an image, a video and a recording in that order, try the example below. Use the same numbers for all media types.
+4. Choose **Run**. Turning **References** off ignores the files and keeps the selection for later. Uploads stay in `ComfyUI/input/magi2-references/`. Clear the cards before sharing a saved app because it can contain filenames.
+
+> Place the paper boat from ref_1 on a lake at dawn. Follow the slow camera movement in ref_2. Use the soft water sounds from ref_3 as the boat drifts past.
+
+<details>
+<summary>See the reference picker in ComfyUI</summary>
+
+![Reference picker with image, video and audio previews](docs/references.png)
+
+</details>
+
+**Memory and detail.** The app shares a budget of 10,240 visual tokens across the Wan inputs, giving each video three times the budget of a still. It shrinks oversized reference frames before Wan encoding and preserves the clip timing. Output resolution, audio and the original files stay unchanged. Fewer references and shorter videos leave more detail per frame. The Qwen encoder still processes the original files, so downsize very large inputs if encoding runs out of memory. See the [12-reference benchmark](#12-reference-benchmark).
+
+**Required models.** Audio uses the base EAR VAE and audio statistics. Only images and video need the additional [Wan2.2_VAE.pth](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/blob/main/Wan2.2_VAE.pth) (about 2.8 GB). The 57-file checker covers the base setup only. Skip this download if the file is already in `models/vae/`.
 
 ```powershell
 & $Py -s -c "import sys; from huggingface_hub import hf_hub_download; print(hf_hub_download('Wan-AI/Wan2.2-TI2V-5B', 'Wan2.2_VAE.pth', local_dir=sys.argv[1]))" "$Models\vae"
@@ -283,11 +328,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Wan download failed.' }
 $WanHash = (Get-FileHash -LiteralPath "$Models\vae\Wan2.2_VAE.pth" -Algorithm SHA256).Hash
 if ($WanHash -ne '20eb789667fa5e60e7516bf509512f6cb61f01b0aa0695eadaea930c13892b36') { throw 'Unexpected Wan file. Check the published SHA256 before use.' }
 ```
-
-1. Open the new **MAGI-2** app, switch **Image references** on and choose or drop one to four PNG, JPEG or WebP files. Wait for their previews. Click a thumbnail to replace it or × to remove it. Removing an image renumbers the ones that follow.
-2. Refer to the thumbnails in order as `ref_1`, `ref_2`, `ref_3` and `ref_4`. For example, with a person first and a location second, try “The person in ref_1 walks through the courtyard in ref_2. The camera follows from behind.” Use one prompt. These images guide the clip and do not set the first frame.
-3. Start with a short clip at 640 × 352 and 12.5 fps. Each image adds tokens and increases memory use. The timing table covers text-only runs. Full image-conditioned generation with the real Wan VAE on a 16 GB card is still unverified.
-4. Switch **Image references** off to ignore all selected images and run directly from the prompt. Uploaded files remain in the ComfyUI input folder under `magi2-references`. Saved workflows can retain filenames. Clear the slots before sharing a customized workflow.
 
 ## First run
 
@@ -330,6 +370,8 @@ Choose multiples of 16 for both dimensions. Swap 864 × 480 to 480 × 864 for po
 | Triton compilation fails | Check the NVIDIA driver, CUDA-enabled PyTorch and [Triton Windows compatibility notes](https://github.com/triton-lang/triton-windows). The portable distribution may need Python development headers and libraries. |
 | Out of memory or very slow runs | Start with one short clip, 640 × 352 at 12.5 fps, close other GPU jobs, and confirm that the shards are on fast storage. Lower the RAM cache if system memory is tight. |
 | The app opens as a graph | Keep the `.app.json` suffix. Select App mode or import the normal workflow on a frontend without Apps. |
+| No **+ Add Reference** button | Open the updated app, enable **References** and check that the extension’s Python and JavaScript files are both from this release. Restart ComfyUI and refresh the browser. |
+| Missing reference or wrong tag | Use a single prompt. Check the numbered cards after removing a file. Saved selections require files in this ComfyUI installation’s input directory. |
 | Progress panel missing | Check for `custom_nodes/ComfyUI-MAGI2-Progress/__init__.py` and `web/magi-progress.js` inside that folder. Restart the backend, refresh the frontend and open App mode. The panel uses the App layout in frontend 1.62.3. Other versions may change it. |
 | Progress stays on Ready | Launch the run from this ComfyUI session. The panel uses workflow IDs in live ComfyUI events. Older servers or a lost connection can prevent updates. Check the queue before running again. |
 
@@ -353,6 +395,6 @@ This independent community integration uses [Sand AI MAGI-2](https://github.com/
 
 - The graph adapts [Atomic’s single-clip Q3 example](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/benchmarks/rtx-5070-q3/workflow.json) to ComfyUI’s editable graph format with Triton, in-process encoding, Windows cache settings and explicit video links.
 - The UniPC2 patch adds [Alisson Anjos’ solver](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/a79a0ca5eb4339a11a14d3ae09f01cd1c369d10e/backend/unipc_rf.py) unchanged as `backend/unipc_rf.py`. It modifies `backend/pipeline.py` to use independent per-clip video and audio histories with the existing Atomic kernels. Both JSON workflows use the new sampler selector.
-- The app adds labeled controls, a different prompt and a three-second preset. The reference extension adapts Atomic’s Triton sampler to pass the same ordered images to the bundled Qwen and Wan encoders, following [Alisson’s reference workflow](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/main/examples/r2v_low_vram.json). The Windows attention patch modifies `backend/attention.py` as described above. The checker and manifest are installation aids.
+- The app adds labeled controls, a different prompt and a three-second preset. The reference extension adapts Atomic’s Triton sampler to pass ordered media groups to Qwen and the visual and audio encoders, following [Alisson’s reference workflow](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/main/examples/r2v_low_vram.json). The Windows attention patch modifies `backend/attention.py` as described above. The checker and manifest are installation aids.
 - The optional progress panel reads ComfyUI execution events in the frontend. It leaves the sampler, saved workflows and video settings unchanged.
 - The offline benchmark viewer embeds the two AI-generated lake clips. The package contains no model weights, private prompts, ComfyUI installation or compiled sampler. Model sources and their own terms remain with their respective publishers. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [upstream changes](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/CHANGES.md).

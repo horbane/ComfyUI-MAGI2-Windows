@@ -12,7 +12,6 @@ import nodes
 WEB_DIRECTORY = "./web"
 WAN = "Wan2.2_VAE.pth"
 UNIPC = "UniPC2 BH2 LogSNR (8 steps)"
-SLOTS = ("ref_1", "ref_2", "ref_3", "ref_4")
 
 
 def atomic():
@@ -23,30 +22,107 @@ def atomic():
     return importlib.import_module(cls.__module__)
 
 
-def image_paths(files):
+SLOTS = tuple(f"ref_{i}" for i in range(1, 13))
+LIMITS = {"image": 8, "video": 2, "audio": 2}
+FORMATS = {
+    "image": {".png", ".jpg", ".jpeg", ".webp"},
+    "video": {".mp4", ".mov", ".webm", ".mkv"},
+    "audio": {".wav", ".flac", ".mp3", ".m4a", ".ogg", ".aac"},
+}
+
+
+def reference_groups(files):
     root = Path(folder_paths.get_input_directory()).resolve()
-    paths = []
-    for slot in SLOTS:
+    muted = {i.strip() for i in files.get("mute_videos", "").split(",") if i.strip()}
+    counts = dict.fromkeys(LIMITS, 0)
+    groups = []
+    for index, slot in enumerate(SLOTS, 1):
         value = files.get(slot, "")
         if not value:
             continue
-        if slot != SLOTS[len(paths)]:
+        if index != len(groups) + 1:
             raise ValueError("Fill reference slots in order starting at ref_1.")
-        path = (root / value).resolve()
-        if not path.is_relative_to(root) or path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
-            raise ValueError(f"{slot} must be a PNG, JPEG or WebP in the ComfyUI input folder.")
+        relative = Path(value)
+        path = (root / relative).resolve()
+        if relative.anchor or ":" in value or not path.is_relative_to(root):
+            raise ValueError(f"{slot} must be a relative file in ComfyUI input.")
         if not path.is_file():
-            raise ValueError(f"{slot} is missing. Select the image again.")
-        paths.append(path)
-    return paths
+            raise ValueError(f"{slot} is missing. Select the file again.")
+        kind = next((k for k, exts in FORMATS.items() if path.suffix.lower() in exts), None)
+        if not kind:
+            raise ValueError(f"Unsupported file type for {slot}. Use an image, video or audio file.")
+        counts[kind] += 1
+        if counts[kind] > LIMITS[kind]:
+            raise ValueError(f"Too many {kind} references. The limit is {LIMITS[kind]}.")
+        group = {kind + "_path": str(path)}
+        if kind == "video" and str(index) not in muted:
+            group["audio_path"] = str(path)
+        groups.append(group)
+    return groups
 
 
 def wan_path():
     path = folder_paths.get_full_path("vae", WAN)
     if not path:
-        raise ValueError(f"Image references need models/vae/{WAN}. "
-                         "Switch off Image references to generate from text alone.")
+        raise ValueError(f"Image and video references need models/vae/{WAN}.")
     return Path(path)
+
+
+def fit_frames(media, frames, budget):
+    """Bound the Wan latent grid. Keep all frames, aspect ratio and timing."""
+    import numpy as np
+    from PIL import Image
+    length, height, width, _ = frames.shape
+    temporal = 1 + (length - 1) // 4
+    cells = max(1, budget // temporal)
+    if width % 16 == height % 16 == 0 and width * height <= cells * 256:
+        return frames
+    size = media.area_resize(width, height, cells * 256)
+    return np.stack([np.asarray(Image.fromarray(frame).resize(size, Image.Resampling.LANCZOS))
+                     for frame in frames])
+
+
+def encode_media(a, pipeline, media, groups, vae, ear, stats):
+    """Keep the visual reference context near 10k tokens on the 16 GB preset."""
+    import torch
+    images, videos, audios, parents = media.split_groups(groups)
+    result = dict(ref_images=[], ref_videos=[], ref_audios=[], audio_parents=parents, groups=groups)
+    device = pipeline.get_device()
+    pipeline.free_memory(device, unload_models=True)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+    if images or videos:
+        sampling = importlib.import_module(".backend.native.sampling", a.__package__)
+        wan = importlib.import_module(".backend.native.vae2_2", a.__package__)
+        unit = 10240 // (len(images) + 3 * len(videos))
+        encoder = wan.get_vae2_2(str(vae), device, weight_dtype=torch.float32)
+        try:
+            for key, paths, prepare, budget in (
+                ("ref_images", images, media.prepare_reference_image, unit),
+                ("ref_videos", videos, media.prepare_reference_video, 3 * unit),
+            ):
+                for path in paths:
+                    pipeline.check_interrupted()
+                    frames = fit_frames(media, prepare(path), budget)
+                    tensor = sampling._vae_input(frames, device)
+                    result[key].append(encoder.encode(tensor)[0].detach().cpu())
+                    del frames, tensor
+        finally:
+            del encoder
+            pipeline.free_memory(device, unload_models=False)
+    if audios:
+        audio = importlib.import_module(".backend.native.ear_vae", a.__package__)
+        directory = ear.parent.parent if ear.is_file() else ear
+        encoder = audio.AudioVAE(str(directory), str(stats), device=device)
+        try:
+            for path, parent in zip(audios, parents):
+                pipeline.check_interrupted()
+                samples = media.load_reference_audio(path, own_track=parent >= 0)
+                result["ref_audios"].append(encoder.encode(torch.from_numpy(samples)).detach().cpu())
+        finally:
+            del encoder
+            pipeline.free_memory(device, unload_models=False)
+    return result
 
 
 class AppEncode:
@@ -57,10 +133,13 @@ class AppEncode:
 
     @classmethod
     def INPUT_TYPES(cls):
+        optional = {k: ("STRING", {"default": "", "dynamicPrompts": False}) for k in SLOTS}
+        optional["mute_videos"] = ("STRING", {"default": "", "dynamicPrompts": False,
+            "tooltip": "Comma-separated ref numbers of videos whose audio should be ignored."})
         return {"required": {
             "prompts": ("STRING", {"multiline": True, "default": "", "dynamicPrompts": False}),
             "use_references": ("BOOLEAN", {"default": False, "label_on": "On", "label_off": "Off"}),
-        }, "optional": {k: ("STRING", {"default": "", "dynamicPrompts": False}) for k in SLOTS}}
+        }, "optional": optional}
 
     @classmethod
     def IS_CHANGED(cls, use_references=False, **files):
@@ -68,8 +147,9 @@ class AppEncode:
             return False
         try:
             digest = hashlib.sha256()
-            for path in image_paths(files):
-                with path.open("rb") as f:
+            for group in reference_groups(files):
+                digest.update(json.dumps(group).encode())
+                with Path(next(iter(group.values()))).open("rb") as f:
                     digest.update(hashlib.file_digest(f, "sha256").digest())
             return digest.hexdigest()
         except (ValueError, OSError):
@@ -79,25 +159,35 @@ class AppEncode:
         a = atomic()
         if not use_references:
             return a.AtomicMagi2Encode().encode("auto", prompts, False)
-        paths = image_paths(files)
-        if not paths:
-            raise ValueError("Add a reference image or switch off Image references for prompt only.")
+        groups = reference_groups(files)
+        if not groups:
+            raise ValueError("Add a reference or turn off References for prompt only.")
         pipeline = importlib.import_module(".backend.pipeline", a.__package__)
+        media = importlib.import_module(".backend.native.references", a.__package__)
+        groups = media.parse_groups(groups)
+        images, videos, audios, parents = media.split_groups(groups)
+        for index, group in enumerate(groups, 1):
+            if "video_path" in group:
+                media.video_size(group["video_path"])
+            elif "audio_path" in group and not media.video_has_audio(group["audio_path"]):
+                raise ValueError(f"ref_{index} has no readable audio. Try a WAV file.")
+        counts = {"ref": len(groups), "figure": len(images), "video": len(videos), "audio": parents.count(-1)}
         batch = pipeline.parse_prompt_batch(prompts, separator="---")
         if len(batch) != 1:
-            raise ValueError("Use one prompt for image references. Remove any --- separator lines.")
+            raise ValueError("Use one prompt with references. Remove any --- separator lines.")
         prompt = pipeline.normalize_r2v_tags(batch[0])
-        for tag in re.findall(r"\b(?:ref|figure)_(\d+)\b", prompt, flags=re.I):
-            if not 1 <= int(tag) <= len(paths):
-                raise ValueError(f"ref_{tag} has no image. Add it or correct the prompt.")
-        vae = wan_path()
-        groups = [{"image_path": str(p)} for p in paths]
+        for kind, tag in re.findall(r"\b(ref|figure|video|audio)_(\d+)\b", prompt, flags=re.I):
+            if not 1 <= int(tag) <= counts[kind.lower()]:
+                raise ValueError(f"No reference for {kind}_{tag}. Check the prompt and reference order.")
         code = a.paths.find_magi2_code_dir()
-        # Both conditioning paths must see the same ordered images. Release the
-        # visual encoder before loading Wan to keep their VRAM usage separate.
+        vae = wan_path() if images or videos else None
+        ear = a.asset("audio_decoder", "ear_vae") if audios else None
+        stats = pipeline.find_audio_stats(a.asset("model", "magi2_w3a8"), code) if audios else None
         cond = pipeline.encode_text(a.asset("text_encoder", "auto"), prompt, code,
                                     reference_groups=groups)
-        cond["ref_latents"] = pipeline.encode_references({"groups": groups}, vae, None, code)
+        cond["ref_latents"] = encode_media(a, pipeline, media, groups, vae, ear, stats)
+        print(f"[MAGI2 App] Encoded {len(images)} image(s), {len(videos)} video(s), "
+              f"{len(audios)} audio track(s) including {parents.count(-1)} standalone.")
         return (cond,)
 
 
@@ -133,7 +223,7 @@ class AppSampler:
         if refs is None and not unipc:
             return a.AtomicMagi2Sampler().sample(conditioning, **settings)
         if not triton_q3:
-            raise ValueError("For image references use magi2_w3a8 with the Triton engine.")
+            raise ValueError("For references use magi2_w3a8 with the Triton engine.")
         return sample_triton(a, conditioning, refs, **settings,
                              sampler_name="unipc2_bh2_logsnr" if unipc else "euler")
 
@@ -160,8 +250,12 @@ def sample_triton(a, conditioning, refs, model, engine, width, height, fps, seco
     audio = math.ceil((1 + 4 * (t - 1) + int(fps == 25.)) / fps * 44100 / 1024)
     texts = conditioning.get("texts") or [conditioning["text"]]
     tokens = sum(t * (width // 16) * (height // 16) + audio + x.shape[0] for x in texts)
-    images = refs["ref_images"] if refs is not None else []
-    tokens += sum(math.prod(im.shape[1:]) for im in images)
+    media = refs or {}
+    images = media.get("ref_images", [])
+    videos = media.get("ref_videos", [])
+    audios = media.get("ref_audios", [])
+    standalone = media.get("audio_parents", []).count(-1)
+    tokens += sum(math.prod(x.shape[1:]) for x in [*images, *videos]) + sum(x.shape[0] for x in audios)
     pipeline.free_memory(device)
     ram, vram = a.cache_plan(ram_cache_gib, vram_cache_gib, ops._mem_available_bytes(),
                              torch.cuda.mem_get_info(device)[0], tokens)
@@ -184,7 +278,9 @@ def sample_triton(a, conditioning, refs, model, engine, width, height, fps, seco
     finally:
         trace.CURRENT.reset(token)
     return data, json.dumps(dict(engine=engine, model=model, tokens=tokens, steps=steps, sampler=sampler_name,
-                                 references=len(images), ram_cache_gib=ram,
+                                 references=len(images) + len(videos) + standalone,
+                                 images=len(images), videos=len(videos), audio_tracks=len(audios),
+                                 standalone_audio=standalone, ram_cache_gib=ram,
                                  vram_cache_gib=vram, events=meter.steps))
 
 

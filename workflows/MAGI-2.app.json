@@ -1,6 +1,6 @@
 {
   "id": "a59b7051-ff96-42b5-bb9a-a7462890eb1f",
-  "revision": 3,
+  "revision": 4,
   "last_node_id": 5,
   "last_link_id": 6,
   "nodes": [
@@ -13,7 +13,7 @@
       ],
       "size": [
         402,
-        395
+        620
       ],
       "flags": {},
       "order": 0,
@@ -35,7 +35,7 @@
         {
           "name": "use_references",
           "localized_name": "use_references",
-          "label": "Image references",
+          "label": "References",
           "type": "BOOLEAN",
           "widget": {
             "name": "use_references"
@@ -85,6 +85,105 @@
           },
           "link": null,
           "shape": 7
+        },
+        {
+          "name": "ref_5",
+          "localized_name": "ref_5",
+          "label": "ref_5 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_5"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_6",
+          "localized_name": "ref_6",
+          "label": "ref_6 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_6"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_7",
+          "localized_name": "ref_7",
+          "label": "ref_7 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_7"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_8",
+          "localized_name": "ref_8",
+          "label": "ref_8 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_8"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_9",
+          "localized_name": "ref_9",
+          "label": "ref_9 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_9"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_10",
+          "localized_name": "ref_10",
+          "label": "ref_10 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_10"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_11",
+          "localized_name": "ref_11",
+          "label": "ref_11 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_11"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "ref_12",
+          "localized_name": "ref_12",
+          "label": "ref_12 · Input file",
+          "type": "STRING",
+          "widget": {
+            "name": "ref_12"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "mute_videos",
+          "localized_name": "mute_videos",
+          "label": "Mute video slots",
+          "type": "STRING",
+          "widget": {
+            "name": "mute_videos"
+          },
+          "link": null,
+          "shape": 7
         }
       ],
       "outputs": [
@@ -98,10 +197,19 @@
           ]
         }
       ],
-      "title": "Prompt and image references",
+      "title": "Prompt and references",
       "widgets_values": [
         "A single drop of water lands on a still blue lake at sunrise. The camera follows the widening ripples. Soft wind and distant birds.",
         false,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
         "",
         "",
         "",
@@ -113,7 +221,16 @@
         "ref_1": "",
         "ref_2": "",
         "ref_3": "",
-        "ref_4": ""
+        "ref_4": "",
+        "ref_5": "",
+        "ref_6": "",
+        "ref_7": "",
+        "ref_8": "",
+        "ref_9": "",
+        "ref_10": "",
+        "ref_11": "",
+        "ref_12": "",
+        "mute_videos": ""
       },
       "color": "#223b39",
       "bgcolor": "#172b2a"
@@ -701,7 +818,7 @@
           "a59b7051-ff96-42b5-bb9a-a7462890eb1f:1:use_references",
           "use_references",
           {
-            "description": "Off for prompt only. On for 1–4 images."
+            "description": "Off for prompt only."
           }
         ],
         [
