@@ -7,6 +7,8 @@ const jobs = new Map();
 const stages = {
   Magi2AppEncode: "Encoding inputs",
   Magi2AppSampler: "Sampling",
+  Magi2AppModeSampler: "Sampling",
+  Magi2AppModeDecode: "Decoding video and audio",
   AtomicMagi2Encode: "Encoding prompt",
   AtomicMagi2Sampler: "Sampling",
   AtomicMagi2Decode: "Decoding video and audio",
@@ -83,21 +85,36 @@ function render() {
   const running = Object.entries(job.nodes).find(([, n]) => n.state === "running");
   if (!running) return display("Preparing video", "", 0, "busy");
   const [id, state] = running;
-  const type = graph.getNodeById(state.display_node_id ?? id)?.type;
+  const active = graph.getNodeById(state.display_node_id ?? id);
+  const type = active?.type;
   const label = stages[type] ?? "Processing";
+  if (type === "Magi2AppModeDecode" && state.max === 1000 &&
+      sampler.widgets?.find(w => w.name === "generation_mode")?.value?.startsWith("Ultra")) {
+    if (state.value >= 1000) return display("Decoding refined video and audio", "", 0, "busy");
+    if (state.value <= 1) return display("Preparing MAGI-2 refiner", "", 0, "busy");
+    const pct = Math.round(state.value / 10);
+    return display("Refining with MAGI-2", pct + "%", pct, "sampling");
+  }
+  if (type === "Magi2AppModeDecode" && state.max > 1 && state.value > 0 &&
+      sampler.widgets?.find(w => w.name === "generation_mode")?.value?.startsWith("Fast")) {
+    const pct = Math.min(100, Math.round(state.value / state.max * 100));
+    return display("Interpolating with Google FILM", pct + "%", pct, "sampling");
+  }
   if (label !== "Sampling" || !(state.max > 0) || !state.value) {
     return display(label, "", 0, "busy");
   }
 
-  // Triton counts transformer layers. Native counts whole steps.
-  // The app's UniPC2 preset always uses eight steps. Prefer the job's actual
-  // progress total so changing the dropdown mid-render cannot affect it.
-  const steps = job.steps ??= (sampler.type === "Magi2AppSampler" && state.max >= 320 && state.max % 40 === 0
-    ? state.max / 40 : Number(sampler.widgets?.find(w => w.name === "steps")?.value));
+  // The running job reports 40 layer ticks per Triton step (240, 320, 640
+  // for the app presets). Native reports whole steps, including 40 or 80.
+  // The editable Euler widget may still read 16 during another preset.
+  const engine = active.widgets?.find(w => w.name === "engine")?.value;
+  const layerTicks = state.max % 40 === 0 && (state.max > 100 || engine === "Triton");
+  const ticksPerStep = layerTicks ? 40 : 1;
+  const steps = state.max / ticksPerStep;
   const ratio = Math.min(1, Math.max(0, state.value / state.max));
   const pct = ratio === 1 ? 100 : Math.min(99.9, Math.round(ratio * 1000) / 10);
-  const step = steps > 0 && state.max % steps === 0
-    ? `Step ${Math.ceil(state.value / (state.max / steps))} of ${steps} · ` : "";
+  const current = Math.min(steps, Math.ceil(state.value / ticksPerStep));
+  const step = 'Step ' + current + ' of ' + steps + ' · ';
   display(label, step + pct + "%", pct, "sampling");
 }
 
@@ -118,7 +135,6 @@ function update({ detail }, end) {
   if (!previous && jobs.size >= 32) jobs.delete(jobs.keys().next().value);
   jobs.set(id, {
     prompt, end, nodes: end ? {} : (nodes ?? {}),
-    steps: previous?.prompt === prompt ? previous.steps : undefined,
   });
   schedule();
 }

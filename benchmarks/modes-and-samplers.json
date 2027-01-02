@@ -1,0 +1,189 @@
+{
+  "hardware": "RTX 4070 Ti SUPER 16 GB, 64 GB RAM, Windows",
+  "model": "Atomic Chat W3A8, Triton",
+  "output_fps": 25,
+  "modes": {
+    "base_size": [
+      896,
+      512
+    ],
+    "sampler": "UniPC2",
+    "steps": 8,
+    "prompt": "Bundled lake example",
+    "seed": 42,
+    "requested_seconds": 3,
+    "method": "Fast and Ultra shared one base sample. Quality ran at 25 fps. Times in seconds. The seconds field is the combined time. Cache limits varied.",
+    "measurements": [
+      {
+        "mode": "Fast",
+        "resolution": "896 × 512",
+        "seconds": 566.2106460000068,
+        "time": "9m 26s",
+        "encode_s": 12.093804300006013,
+        "sampling_s": 543.7373339000042,
+        "refining_s": 0,
+        "decode_s": 9.071654400002444,
+        "export_s": 1.307853399994201,
+        "peak_torch_gib": 6.138321675360203,
+        "ram_cache_gib": 7,
+        "sampled_peak_rss_gib": 12.907
+      },
+      {
+        "mode": "Quality",
+        "resolution": "896 × 512",
+        "seconds": 827.7462304999935,
+        "time": "13m 48s",
+        "encode_s": 9.584363399990252,
+        "sampling_s": 806.1758123000036,
+        "refining_s": 0,
+        "decode_s": 10.542156299998169,
+        "export_s": 1.4438985000015236,
+        "peak_torch_gib": 8.527543660253286,
+        "ram_cache_gib": 8,
+        "sampled_peak_rss_gib": 13.044
+      },
+      {
+        "mode": "Ultra",
+        "resolution": "1920 × 1080",
+        "seconds": 678.2472982000181,
+        "time": "11m 18s",
+        "encode_s": 12.093804300006013,
+        "sampling_s": 543.7373339000042,
+        "refining_s": 83.23845830000937,
+        "decode_s": 36.65411519999907,
+        "export_s": 2.52358649999951,
+        "peak_torch_gib": 6.226173520088196,
+        "ram_cache_gib": 7,
+        "sampled_peak_rss_gib": 16.923526763916016
+      }
+    ]
+  },
+  "samplers": {
+    "scene": "Two men fighting in a sunlit alley",
+    "seed": 43,
+    "requested_seconds": 4,
+    "output_frames": 100,
+    "base_fps": 12.5,
+    "method": "Same text conditioning for both samplers. The 480p Ultra test reused the Fast latents with warm files. The 512p test used fresh samples and separate refinement processes. One sample per setting. Combined time adds encoding, sampling, finishing and MP4 export. Refinement and decoding are included in finishing. Memory is peak allocated by PyTorch. No source files or cached model downloads are timed.",
+    "refiner": {
+      "steps": 1,
+      "noise": 220,
+      "guidance": 1,
+      "shift": 5
+    },
+    "ram_cache_limit_gib": 12,
+    "vram_weight_cache_gib": 0,
+    "measurements": {
+      "Fast 848x480": {
+        "UniPC2": {
+          "steps": 8,
+          "sampler": "unipc2_bh2_logsnr",
+          "measurements": {
+            "finish_s": 21.242,
+            "film_s": 6.076,
+            "export_s": 2.599,
+            "sampling_s": 577.89,
+            "peak_torch_allocated_gib": 6.192,
+            "sampling_peak_gib": 6.192,
+            "base_prompt_s": 32.773,
+            "combined_s": 634.504
+          }
+        },
+        "Ludicrous": {
+          "steps": 6,
+          "sampler": "euler",
+          "measurements": {
+            "finish_s": 8.734,
+            "film_s": 3.339,
+            "export_s": 2.063,
+            "sampling_s": 436.106,
+            "peak_torch_allocated_gib": 6.18,
+            "sampling_peak_gib": 6.18,
+            "base_prompt_s": 7.778,
+            "combined_s": 454.682
+          }
+        }
+      },
+      "Ultra 848x480": {
+        "UniPC2": {
+          "steps": 8,
+          "sampler": "unipc2_bh2_logsnr",
+          "measurements": {
+            "refiner_prompt_s": 5.594,
+            "refiner_load_s": 2.036,
+            "refiner_compute_s": 102.562,
+            "refine_s": 110.407,
+            "finish_s": 160.207,
+            "export_s": 3.663,
+            "decode_s": 49.801,
+            "ultra_and_export_s": 163.871,
+            "sampling_s": 577.89,
+            "peak_torch_allocated_gib": 7.709,
+            "sampling_peak_gib": 6.192,
+            "base_prompt_s": 8.057,
+            "combined_s": 749.818
+          }
+        },
+        "Ludicrous": {
+          "steps": 6,
+          "sampler": "euler",
+          "measurements": {
+            "refiner_prompt_s": 7.705,
+            "refiner_load_s": 2.063,
+            "refiner_compute_s": 102.301,
+            "refine_s": 112.269,
+            "finish_s": 160.867,
+            "export_s": 3.485,
+            "decode_s": 48.598,
+            "ultra_and_export_s": 164.352,
+            "sampling_s": 436.106,
+            "peak_torch_allocated_gib": 7.709,
+            "sampling_peak_gib": 6.18,
+            "base_prompt_s": 7.778,
+            "combined_s": 608.237
+          }
+        }
+      },
+      "Ultra 896x512": {
+        "UniPC2": {
+          "steps": 8,
+          "sampler": "unipc2_bh2_logsnr",
+          "measurements": {
+            "refiner_prompt_s": 8.182,
+            "refiner_load_s": 2.011,
+            "refiner_compute_s": 100.209,
+            "refine_s": 110.631,
+            "finish_s": 158.569,
+            "export_s": 3.611,
+            "decode_s": 47.938,
+            "ultra_and_export_s": 162.18,
+            "sampling_s": 629.544,
+            "peak_torch_allocated_gib": 7.709,
+            "sampling_peak_gib": 6.693,
+            "base_prompt_s": 15.423,
+            "combined_s": 807.147
+          }
+        },
+        "Ludicrous": {
+          "steps": 6,
+          "sampler": "euler",
+          "measurements": {
+            "refiner_prompt_s": 17.214,
+            "refiner_load_s": 2.638,
+            "refiner_compute_s": 100.906,
+            "refine_s": 120.997,
+            "finish_s": 172.156,
+            "export_s": 3.769,
+            "decode_s": 51.16,
+            "ultra_and_export_s": 175.925,
+            "sampling_s": 494.829,
+            "peak_torch_allocated_gib": 7.709,
+            "sampling_peak_gib": 6.68,
+            "base_prompt_s": 12.076,
+            "combined_s": 682.83
+          }
+        }
+      }
+    }
+  }
+}

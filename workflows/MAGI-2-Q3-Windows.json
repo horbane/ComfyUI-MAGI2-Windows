@@ -195,6 +195,7 @@
         {
           "name": "sampling",
           "label": "Sampler",
+            "tooltip": "UniPC2 uses 8 steps. Ludicrous uses 6 steps and requires the converted RadixArk LoRA. Euler uses the editable step count.",
           "localized_name": "Sampler",
           "type": "COMBO",
           "shape": 7,

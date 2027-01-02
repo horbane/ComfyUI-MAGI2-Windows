@@ -12,6 +12,29 @@ import nodes
 WEB_DIRECTORY = "./web"
 WAN = "Wan2.2_VAE.pth"
 UNIPC = "UniPC2 BH2 LogSNR (8 steps)"
+LUDICROUS = "Ludicrous (6 steps)"
+LUDICROUS_FILE = "magi2_ludicrous_atomic.safetensors"
+
+
+def ludicrous_path(a):
+    path = a.paths.discover_models("lora").get(LUDICROUS_FILE)
+    if path is None:
+        raise FileNotFoundError(f"Ludicrous needs the converted RadixArk LoRA in models/loras/{LUDICROUS_FILE}. "
+                                "Install it or select UniPC2.")
+    # Check the adapter layout without loading a second copy onto the GPU.
+    from safetensors import safe_open
+    with safe_open(str(path), framework="pt", device="cpu") as f:
+        meta = f.metadata() or {}
+        keys = set(f.keys())
+        projections = ("attention.linear_qkv", "attention.linear_proj", "mlp.merge_linear",
+                       "mlp.split_linear", "mlp.shared_down_proj", "mlp.shared_gate_up_proj",
+                       "mlp.modality_down_proj", "mlp.modality_gate_up_proj")
+        expected = {f"block.layers.{i}.{p}.lora_{m}" for i in range(2, 38)
+                    for p in projections for m in ("A", "B")}
+        if (keys != expected or float(meta.get("lora_alpha", 0)) != 32
+                or float(meta.get("lora_rank", 0)) != 128):
+            raise ValueError("Invalid Ludicrous LoRA. Convert the RadixArk preview before using this preset.")
+    return path
 
 
 def atomic():
@@ -202,10 +225,10 @@ class AppSampler:
         inputs = atomic().AtomicMagi2Sampler.INPUT_TYPES()
         engines = inputs["required"]["engine"][0]
         inputs["required"]["engine"] = (engines, {"default": "Triton"})
-        inputs["required"]["steps"][1]["tooltip"] = "Euler steps only. UniPC2 always uses eight steps."
-        inputs.setdefault("optional", {})["sampling"] = ([UNIPC, "Euler"], {
+        inputs["required"]["steps"][1]["tooltip"] = "Euler only. UniPC2 uses 8 steps and Ludicrous uses 6."
+        inputs.setdefault("optional", {})["sampling"] = ([UNIPC, LUDICROUS, "Euler"], {
             "default": UNIPC,
-            "tooltip": "Euler uses the workflow step count. UniPC2 uses 8 evaluations with paired video and audio schedules."
+            "tooltip": "UniPC2 uses 8 steps. Ludicrous automatically applies the RadixArk LoRA with 6 Euler steps. Euler uses the workflow step count."
         })
         return inputs
 
@@ -213,19 +236,80 @@ class AppSampler:
         a = atomic()
         refs = conditioning.get("ref_latents")
         triton_q3 = settings.get("engine") == "Triton" and settings.get("model") == "magi2_w3a8"
-        if sampling not in ("Euler", UNIPC):
+        if sampling not in ("Euler", UNIPC, LUDICROUS):
             raise ValueError(f"Unknown MAGI-2 sampler: {sampling}")
         unipc = sampling == UNIPC
+        ludicrous = sampling == LUDICROUS
+        if (unipc or ludicrous) and not triton_q3:
+            raise ValueError(f"{sampling} requires magi2_w3a8 and the Triton engine in this app.")
         if unipc:
-            if not triton_q3:
-                raise ValueError("UniPC2 requires magi2_w3a8 and the Triton engine in this app.")
             settings["steps"] = 8
-        if refs is None and not unipc:
+        elif ludicrous:
+            if settings.get("lora", "Off") not in ("Off", LUDICROUS_FILE):
+                raise ValueError("Set the manual LoRA to Off. Ludicrous supplies its own base adapter.")
+            path = ludicrous_path(a)
+            settings.update(steps=6, lora=LUDICROUS_FILE, strength=1.0)
+            print(f"[MAGI2 App] Ludicrous 6-step Euler, video/audio shifts 7/3, LoRA {path.name}")
+        single = len(conditioning.get("texts") or []) <= 1
+        tuned = triton_q3 and single and settings.get("ram_cache_gib") == 32
+        if settings.get("ram_cache_gib") == 32 and (refs is not None or not single):
+            # This preset was measured on a single prompt without references.
+            settings.update(ram_cache_gib=12, vram_cache_gib=0)
+        if refs is None and not tuned and not unipc and not ludicrous:
             return a.AtomicMagi2Sampler().sample(conditioning, **settings)
         if not triton_q3:
             raise ValueError("For references use magi2_w3a8 with the Triton engine.")
         return sample_triton(a, conditioning, refs, **settings,
                              sampler_name="unipc2_bh2_logsnr" if unipc else "euler")
+
+
+def cache_limits(a, requested_ram, requested_vram, available, free_gpu, tokens, has_refs):
+    ram, vram = a.cache_plan(requested_ram, requested_vram, available, free_gpu, tokens)
+    if requested_ram == 32 and available is not None:
+        # Atomic checks 8 GiB of headroom *after* reading each 5.32 GiB
+        # expert layer. Reserve staging space up front to avoid reading
+        # whole layers repeatedly when the streamer cannot retain them.
+        ram = min(requested_ram, max(0, available // 2**30 - 15))
+        # Never force a 5.32 GiB expert layer into a 16 GB GPU. Only
+        # promote smaller dense tensors on short, single-prompt clips.
+        if (1 <= requested_vram <= 3 and not has_refs and tokens <= 33000
+                and free_gpu >= 14 * 2**30):
+            vram = requested_vram
+    return ram, vram
+
+
+def dense_cache_trace(trace, budget, steps):
+    """Move cached dense layers to VRAM after the first step, local to this job."""
+    import torch
+
+    class DenseTrace(trace.Trace):
+        def end(self, wrapper):
+            super().end(wrapper)
+            if len(self.steps) != 1 or steps <= 1:
+                return
+            cache = getattr(wrapper, "_layer_non_moe_cache", {})
+            if not cache or not hasattr(wrapper, "_layer_non_moe_cache_bytes"):
+                return
+            used = 0
+            for idx, tensors in cache.items():
+                size = sum(v.numel() * v.element_size() for v in tensors.values())
+                if used + size > budget * 2**30:
+                    continue
+                free = torch.cuda.mem_get_info(wrapper.device)[0]
+                if free < size + 2 * 2**30:
+                    break
+                try:
+                    cache[idx] = {k: v.to(wrapper.device) for k, v in tensors.items()}
+                except torch.cuda.OutOfMemoryError:
+                    break
+                used += size
+                wrapper._layer_non_moe_cache_bytes -= size
+                # Preserve the expert-layer budget as dense tensors move.
+                wrapper.ram_cache_bytes -= size
+            self.steps[-1]["dense_cache_bytes"] = used
+            print(f"[MAGI2 App] Dense weights cached on GPU for remaining steps: {used/2**30:.2f} GiB")
+
+    return DenseTrace(None, 2, "Resident", 3)
 
 
 def sample_triton(a, conditioning, refs, model, engine, width, height, fps, seconds, steps,
@@ -257,16 +341,19 @@ def sample_triton(a, conditioning, refs, model, engine, width, height, fps, seco
     standalone = media.get("audio_parents", []).count(-1)
     tokens += sum(math.prod(x.shape[1:]) for x in [*images, *videos]) + sum(x.shape[0] for x in audios)
     pipeline.free_memory(device)
-    ram, vram = a.cache_plan(ram_cache_gib, vram_cache_gib, ops._mem_available_bytes(),
-                             torch.cuda.mem_get_info(device)[0], tokens)
+    ram, vram = cache_limits(a, ram_cache_gib, vram_cache_gib, ops._mem_available_bytes(),
+                             torch.cuda.mem_get_info(device)[0], tokens, refs is not None)
+    print(f"[MAGI2 App] Requested RAM/VRAM {ram_cache_gib}/{vram_cache_gib} GiB, "
+          f"planned {ram}/{vram} GiB for {tokens} tokens. Streaming may reduce further.")
+    dense = vram if ram_cache_gib == 32 and 1 <= vram <= 3 and refs is None else 0
     swap = pipeline.SwapConfig(vram_preset="Manual", experts_per_batch=256, token_chunk=4096,
-                               ram_cache_gb=ram, vram_cache_gb=vram, prefetch=True,
+                               ram_cache_gb=ram, vram_cache_gb=vram - dense, prefetch=True,
                                fast_grouped_mm=True, direct_io=True)
     bundle = dict(model_path=path, code_dir=a.paths.find_magi2_code_dir(), swap=swap, pinned_cache_gib=0)
     if lora != "Off" and strength:
         bundle["loras"] = [{"path": a.asset("lora", lora), "strength": strength}]
     progress = ProgressBar(steps)
-    meter = trace.Trace(None, 2, "Resident", 3)
+    meter = dense_cache_trace(trace, dense, steps) if dense else trace.Trace(None, 2, "Resident", 3)
     token = trace.CURRENT.set(meter)
     try:
         data = pipeline.sample_latents(
@@ -278,6 +365,7 @@ def sample_triton(a, conditioning, refs, model, engine, width, height, fps, seco
     finally:
         trace.CURRENT.reset(token)
     return data, json.dumps(dict(engine=engine, model=model, tokens=tokens, steps=steps, sampler=sampler_name,
+                                 lora=lora, strength=strength,
                                  references=len(images) + len(videos) + standalone,
                                  images=len(images), videos=len(videos), audio_tracks=len(audios),
                                  standalone_audio=standalone, ram_cache_gib=ram,
@@ -287,3 +375,111 @@ def sample_triton(a, conditioning, refs, model, engine, width, height, fps, seco
 NODE_CLASS_MAPPINGS = {"Magi2AppEncode": AppEncode, "Magi2AppSampler": AppSampler}
 NODE_DISPLAY_NAME_MAPPINGS = {"Magi2AppEncode": "MAGI-2 · Prompt and references",
                               "Magi2AppSampler": "MAGI-2 · App sampler"}
+
+
+# The original sampler stays registered for existing workflows with an FPS input.
+QUALITY = "Quality · Native 25 fps"
+FAST = "Fast · 12.5 fps + Google FILM"
+ULTRA = "Ultra · MAGI-2 Refiner"
+FILM_FILE = "film_net_fp16.safetensors"
+
+
+def film_nodes():
+    try:
+        from comfy_extras.nodes_frame_interpolation import FrameInterpolationModelLoader, FrameInterpolate
+    except ImportError as exc:
+        raise RuntimeError("Fast mode needs ComfyUI's built-in frame interpolation nodes. "
+                           "Update ComfyUI or choose Quality.") from exc
+    if not folder_paths.get_full_path("frame_interpolation", FILM_FILE):
+        raise FileNotFoundError(f"Fast mode needs models/frame_interpolation/{FILM_FILE}. "
+                                "Install the Comfy-Org Frame-Interpolation weights or choose Quality.")
+    return FrameInterpolationModelLoader, FrameInterpolate
+
+
+class AppModeSampler(AppSampler):
+    @classmethod
+    def INPUT_TYPES(cls):
+        schema = super().INPUT_TYPES()
+        mode_input = ([QUALITY, FAST, ULTRA], {"default": QUALITY,
+                      "tooltip": "All export 25 fps. Fast uses Google FILM. Ultra refines a 12.5 fps base before decoding. Ultra starts at 896 × 512 for 1920 × 1080 or 512 × 896 for portrait. Other aspect ratios retain trained scaling."})
+        schema["required"] = {
+            ("generation_mode" if k == "fps" else k): (mode_input if k == "fps" else v)
+            for k, v in schema["required"].items()
+        }
+        return schema
+
+    def sample(self, conditioning, generation_mode=QUALITY, **settings):
+        if generation_mode not in (QUALITY, FAST, ULTRA):
+            raise ValueError(f"Unknown MAGI-2 generation mode: {generation_mode}")
+        fast = generation_mode == FAST
+        ultra = generation_mode == ULTRA
+        if ultra:
+            from .ultra import prepare
+            prompts = prepare(atomic(), conditioning)
+        if fast:
+            film_nodes()  # Check dependencies before the expensive sampler.
+        settings["fps"] = 12.5 if (fast or ultra) else 25.0
+        samples, report = super().sample(conditioning, **settings)
+        if fast or ultra:
+            sampling = importlib.import_module(".backend.native.sampling", atomic().__package__)
+            # Atomic's temporal stride is four. A 25 fps decode appends a tail frame.
+            latent_count, _ = sampling.latent_lengths(settings["seconds"], 25.0, 4)
+            target = 4 * (latent_count - 1) + 2
+            if ultra:
+                samples = dict(samples, magi2_ultra=(prompts, settings["seed"], target))
+            else:
+                samples = dict(samples, magi2_target_frames=target)
+        return samples, report
+
+
+class AppModeDecode:
+    CATEGORY = "Atomic/MAGI-2"
+    FUNCTION = "decode"
+    RETURN_TYPES = ("IMAGE", "AUDIO", "FLOAT")
+    RETURN_NAMES = ("images", "audio", "fps")
+    OUTPUT_IS_LIST = (True, True, False)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return atomic().AtomicMagi2Decode.INPUT_TYPES()
+
+    @staticmethod
+    def finish(frames, audio, target, patcher):
+        import torch
+        from comfy_extras.nodes_frame_interpolation import FrameInterpolate
+        # For N frames, 2x Google FILM yields 2N-1. At most one final hold is needed.
+        # Remove only the rounding surplus at the end. The audio clock never changes.
+        if target not in (2 * len(frames), 2 * len(frames) - 4) or target < 2:
+            raise ValueError(f"Unexpected MAGI-2 frame counts: {len(frames)} source, {target} target.")
+        needed = round(target * audio["sample_rate"] / 25.0)
+        if audio["waveform"].shape[-1] < needed:
+            raise ValueError("The decoded audio is shorter than the target video.")
+        source = frames[:target // 2 + 1]
+        result = FrameInterpolate.execute(patcher, source, 2).result[0]
+        if len(result) == target - 1:
+            result = torch.cat([result, result[-1:]], dim=0)
+        if len(result) < target:
+            raise RuntimeError("Google FILM returned too few frames for a synchronized clip.")
+        return result[:target], dict(audio, waveform=audio["waveform"][..., :needed].contiguous())
+
+    def decode(self, samples, **decoders):
+        if "magi2_ultra" in samples:
+            from .ultra import decode_ultra
+            return decode_ultra(atomic(), samples, decoders)
+        images, audio, fps = atomic().AtomicMagi2Decode().decode(samples, **decoders)
+        target = samples.get("magi2_target_frames")
+        if target is None:
+            return images, audio, fps
+        if fps != 12.5 or len(images) != len(audio):
+            raise ValueError("Fast mode requires matching MAGI-2 video and audio batches at 12.5 fps.")
+        loader, _ = film_nodes()
+        patcher = loader.execute(FILM_FILE).result[0]
+        for index in range(len(images)):
+            images[index], audio[index] = self.finish(images[index], audio[index], target, patcher)
+        print(f"[MAGI2 App] Google FILM 2x | {len(images)} clip(s), {target} frames at 25 fps")
+        return images, audio, 25.0
+
+
+NODE_CLASS_MAPPINGS.update({"Magi2AppModeSampler": AppModeSampler, "Magi2AppModeDecode": AppModeDecode})
+NODE_DISPLAY_NAME_MAPPINGS.update({"Magi2AppModeSampler": "MAGI-2 · Generation mode and sampler",
+                                   "Magi2AppModeDecode": "MAGI-2 · Decode and finish at 25 fps"})

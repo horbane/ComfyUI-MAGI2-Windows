@@ -1,8 +1,8 @@
 # MAGI-2 Q3 for ComfyUI on Windows
 
-Generate video with stereo sound on Windows using [Atomic Chat’s W3A8 model](https://huggingface.co/AtomicChat/MAGI-2-W3A8) and ComfyUI. Both the app and the editable workflow now default to **UniPC2 BH2 LogSNR, 8 steps**. Choose **Euler** in the same Sampler control for the original 16-step run.
+Generate video with stereo audio in ComfyUI on Windows using [Atomic Chat’s MAGI-2 W3A8 checkpoint](https://huggingface.co/AtomicChat/MAGI-2-W3A8). Start with a prompt or [add up to 12 references](#using-references). The app defaults to **Quality** and **UniPC2 (8 steps)**. This combination uses only the base files.
 
-On an RTX 4070 Ti SUPER with 16 GB VRAM and 64 GB RAM, sampling took **12 min 18 s with UniPC2** and **24 min 39 s with Euler** for the same lake scene. [See the benchmark](#sampler-benchmark) and [compare both clips offline](benchmarks/comparison.html). The [12-reference test](#12-reference-benchmark) uses the same output settings.
+**New in this update** · [Fast, Quality and Ultra](#generation-modes) · [Ludicrous 6-step sampler](#optional-models) · [RTX 4070 Ti SUPER benchmarks](#mode-and-sampler-benchmarks) · Accurate progress for all three samplers.
 
 > [!IMPORTANT]
 > **Non-commercial use only under the [MAGI Model Community License](LICENSE).** Copyright © 2026 SANDAI PTE. LIMITED. All rights reserved. The agreement covers the MAGI materials and restricts use of outputs. Commercial use, including internal evaluation by a for-profit organization, requires prior written authorization from Sand AI. Review Sections III–V, including the restrictions on redistribution and using materials or outputs to train or improve other AI models, and Annex 1 on acceptable use. Keep the [license](LICENSE) and [notices](NOTICE) with redistributed copies.
@@ -11,10 +11,24 @@ On an RTX 4070 Ti SUPER with 16 GB VRAM and 64 GB RAM, sampling took **12 min 18
 
 | Workflow | Controls | Starting settings |
 |---|---|---|
-| [MAGI-2.app.json](workflows/MAGI-2.app.json) | Prompt, optional images, videos and audio, sampler, size, duration, frame rate and seed | 864 × 480, 25 fps, 3 seconds |
+| [MAGI-2.app.json](workflows/MAGI-2.app.json) | Prompt, optional images, videos and audio, sampler, size, duration, generation mode and seed | 864 × 480, 25 fps, 3 seconds |
 | [MAGI-2-Q3-Windows.json](workflows/MAGI-2-Q3-Windows.json) | Editable five-node graph with a text prompt | 640 × 352, 12.5 fps, 5 seconds |
 
-Both use local W3A8 weights, Triton, seed 42, no LoRA and MP4 output. A text prompt is enough. In the app, turn on **References** and click **+ Add Reference** to [mix up to 8 images, 2 videos and 2 audio clips](#using-references). Both workflows require the [sampler nodes](#5-install-the-magi-2-app-nodes).
+Both workflows use W3A8, Triton, seed 42 and MP4 output. Both require the [app nodes](#5-install-the-magi-2-app-nodes). The editable graph keeps its manual frame rate and exposes all three samplers. Generation modes and the reference picker are in the app.
+
+## Generation modes
+
+| App mode | What happens | Additional downloads |
+|---|---|---|
+| **Quality** · default | Generates at 25 fps at the selected size. | None |
+| **Fast** | Generates at 12.5 fps and uses Google FILM to interpolate decoded frames to 25 fps at the same size. | [FILM](#optional-models) · 69 MB |
+| **Ultra** | Generates at 12.5 fps and refines the latents at 25 fps before decoding. The landscape preset uses **896 × 512 → 1920 × 1080**. | [INT8 refiner and one-step LoRA](#optional-models) · 8.19 GB |
+
+Switching into Ultra with a widescreen size sets 896 × 512, or 512 × 896 for portrait. The app displays the expected output size. It removes four pixels from each end of the 1088-pixel dimension for a 1080p export. You can edit the base size after switching. Other aspect ratios use the refiner’s trained scaling. Switching back restores the previous size in the current session. Saved apps retain explicit sizes, including older 848 × 480 settings.
+
+**Sampler** is independent of the mode. UniPC2 uses eight steps. **Ludicrous (6 steps)** uses six Euler steps with RadixArk’s preview LoRA at strength 1.0 and video/audio shifts 7/3. **Euler** uses the editable step count, initially 16. The Ultra refiner uses a separate one-step adapter. Choose both optional downloads to run Ultra with Ludicrous.
+
+Start with a short test. A four-second Ultra run worked on the 16 GB test card. A ten-second run at 896 × 512 slowed substantially during sampling and was interrupted. Try a shorter duration or manually select 848 × 480 after entering Ultra if memory is tight. Check faces and hands during rapid motion, since interpolation and refinement can both leave artifacts.
 
 ## Before you start
 
@@ -22,6 +36,33 @@ Both use local W3A8 weights, Triton, seed 42, no LoRA and MP4 output. A text pro
 - **GPU and memory** — Tested with an RTX 4070 Ti SUPER (16 GB) and 64 GB system RAM. These are the test machine’s specifications. Minimum requirements for this Windows setup have not been established.
 - **Software** — Start with a working NVIDIA installation of [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Git for Windows](https://git-scm.com/download/win) and PowerShell. Confirm that ComfyUI can already run a local GPU workflow.
 - **Tested environment** — ComfyUI 0.50.0, frontend 1.62.3, Python 3.13.12, PyTorch 2.12.1+cu130, triton-windows 3.5.1.post24, comfy-kitchen 0.2.45 and Transformers 5.17.0. The Windows fix uses internal PyTorch operators. Other builds may behave differently.
+
+## Mode and sampler benchmarks
+
+**RTX 4070 Ti SUPER 16 GB · 64 GB RAM · Windows · Atomic W3A8 with Triton.** The following runs used the same four-second fight prompt, seed 43, no references, 12 GiB RAM cache limit and no dedicated VRAM weight cache. Each 25 fps comparison clip was trimmed to 100 frames. [Download the measured stage timings](benchmarks/modes-and-samplers.json).
+
+| Mode and base size | Sampler | Sampling | Total | Peak allocated VRAM |
+|---|---|---:|---:|---:|
+| Ultra · 896 × 512 | UniPC2 · 8 | 10m 30s | 13m 27s | 7.71 GiB |
+| Ultra · 896 × 512 | Ludicrous · 6 | 8m 15s | **11m 23s** | 7.71 GiB |
+| Ultra · 848 × 480 | UniPC2 · 8 | 9m 38s | 12m 30s | 7.71 GiB |
+| Ultra · 848 × 480 | Ludicrous · 6 | 7m 16s | 10m 08s | 7.71 GiB |
+| Fast · 848 × 480 | UniPC2 · 8 | 9m 38s | 10m 35s | 6.19 GiB |
+| Fast · 848 × 480 | Ludicrous · 6 | 7m 16s | 7m 35s | 6.18 GiB |
+
+**At the Ultra default, Ludicrous saved 2m 04s overall (15.4%) and cut sampling time by 21.4%.** Refinement itself took about 101 seconds for either sampler. Both showed some blurring in fast punches. Changing the base size can change the action even with the same seed.
+
+The 896 × 512 runs used fresh samples, Ludicrous first. Each Ultra pass loaded the verified unrefined samples in a separate process. The 848 × 480 Ultra passes reused the Fast samples before FILM. Totals add measured prompt encoding, sampling, finishing and MP4 export. They exclude startup, file prefetch and diagnostic saves. Prompt encoding and file caching varied between runs, particularly in Fast mode. VRAM is peak active PyTorch allocation. Leave room for other GPU memory use. These are single examples.
+
+### Three modes on the lake prompt
+
+The default example ran with UniPC2, 896 × 512, seed 42 and a three-second request. Fast and Ultra shared the same sampled latents. Quality used a separate native 25 fps run.
+
+| Mode | Output | Total |
+|---|---|---:|
+| Fast · Google FILM | 896 × 512 | 9m 26s |
+| Quality · native | 896 × 512 | 13m 48s |
+| Ultra · MAGI-2 refiner | 1920 × 1080 | 11m 18s |
 
 ## Sampler benchmark
 
@@ -70,7 +111,7 @@ The first attempt used the original Wan reference sizes and reached 88,144 token
 
 ## Upgrading an existing installation
 
-**Already running the 8-step UniPC2 release?** Back up your app, stop ComfyUI and replace the entire `ComfyUI-MAGI2-References` folder using [step 5](#5-install-the-magi-2-app-nodes). Replace `MAGI-2.app.json`, restart ComfyUI, refresh the frontend and reopen the updated app. The Atomic patches and progress panel are unchanged. If you have the old image-reference setup, the existing Wan VAE works for video too.
+**Upgrading from the 12-reference release?** Keep the patched Atomic node pack if it is already on the pinned revision. Replace **both** extension folders and the app JSON. The progress panel now reads the job’s actual step count, including the six-step preset. The new app requires the mode sampler and decoder. Back up edited workflows separately. The [optional model commands](#optional-models) let you install only the features you need.
 
 Keep your existing W3A8 weights, encoder and decoders. UniPC2 needs no extra checkpoint or LoRA. Save any custom workflows under separate names and stop ComfyUI before updating.
 
@@ -182,21 +223,21 @@ if (Test-Path -LiteralPath $ProgressDest) { throw 'Back up the old progress exte
 Copy-Item -LiteralPath $ProgressSource -Destination $ProgressDest -Recurse -ErrorAction Stop
 ```
 
-**Step 4 of 8 · 50%** means half of UniPC2 sampling is complete. The panel also tracks Euler’s 16 steps. Time per step can vary. Encoding, decoding and saving have separate labels.
+The sampling counter uses the running job’s progress total. For example, halfway through sampling you should see **Step 3 of 6** for Ludicrous, **Step 4 of 8** for UniPC2 or **Step 8 of 16** for default Euler. The percentage applies to the current stage. The panel also labels FILM interpolation, Ultra refinement, decoding and saving.
 
 ### 5. Install the MAGI-2 app nodes
 
-**Required for both workflows**, including prompt-only use. The [extension](extensions/ComfyUI-MAGI2-References) supplies `Magi2AppSampler` and `Magi2AppEncode`. Install both the Python file and the web folder for the reference picker.
+**Required for both workflows**, including prompt-only use. Copy the entire [extension folder](extensions/ComfyUI-MAGI2-References), including `web`, `ultra.py` and `_alisson`. It supplies the prompt, reference, sampler and mode nodes. The bundled backend is private to this extension and needs no separate Alisson custom node.
 
 ```powershell
 $RefSource = Join-Path $Kit 'extensions\ComfyUI-MAGI2-References'
 $RefDest = Join-Path $Comfy 'custom_nodes\ComfyUI-MAGI2-References'
 if (Test-Path -LiteralPath $RefDest) { throw 'Back up the old reference extension outside custom_nodes first.' }
 Copy-Item -LiteralPath $RefSource -Destination $RefDest -Recurse -ErrorAction Stop
-Get-Item -LiteralPath "$RefDest\__init__.py", "$RefDest\web\references.js", "$Node\backend\unipc_rf.py"
+Get-Item -LiteralPath "$RefDest\__init__.py", "$RefDest\web\references.js", "$RefDest\web\ultra.js", "$RefDest\ultra.py", "$RefDest\_alisson\backend\refiner.py", "$Node\backend\unipc_rf.py"
 ```
 
-If you already have all the models, continue to [First run](#first-run).
+If your base models are already installed, choose any [optional features](#optional-models) or continue to [First run](#first-run).
 
 ## Model downloads
 
@@ -292,6 +333,38 @@ The node also finds `audio_latent_stats.safetensors` directly under `models/diff
 
 </details>
 
+### Optional models
+
+Skip this section for prompt-only Quality with UniPC2 or Euler. The [base checker](tools/models.py) still covers only the 57 required files. All modes share the same Atomic W3A8 model.
+
+Run the commands you need in the PowerShell session from [step 1](#1-locate-your-comfyui-instance). The [optional installer](tools/optional_models.py) uses pinned Hugging Face revisions, checks SHA-256 and preserves existing files. If a check fails, inspect the file and move it aside before downloading again.
+
+```powershell
+# Fast
+& $Py -s "$Kit\tools\optional_models.py" download fast --models "$Models"
+# Ultra
+& $Py -s "$Kit\tools\optional_models.py" download ultra --models "$Models"
+# Ludicrous with any mode
+& $Py -s "$Kit\tools\optional_models.py" download ludicrous --models "$Models"
+```
+
+For an offline check, list just the features you installed. For example, to check Ultra with Ludicrous, run `& $Py -s "$Kit\tools\optional_models.py" check ultra ludicrous --models "$Models"`. Restart ComfyUI and refresh the frontend once the files are in place.
+
+| Feature | Source | Installed path under `$Models` |
+|---|---|---|
+| Fast | [Google FILM FP16 via Comfy-Org](https://huggingface.co/Comfy-Org/Frame-Interpolation/blob/main/frame_interpolation/film_net_fp16.safetensors) | `frame_interpolation/film_net_fp16.safetensors` |
+| Ultra | [Alisson’s INT8 refiner](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/blob/main/magi2_refiner/magi2_refiner_int8_convrot.safetensors) | `diffusion_models/magi2_refiner/magi2_refiner_int8_convrot.safetensors` |
+| Ultra | [Refiner distillation LoRA](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/blob/main/loras/magi2_refiner_distill_1step_lora.safetensors) | `loras/magi2_refiner_distill_1step_lora.safetensors` |
+| Ludicrous | [RadixArk MAGI-2 Ludicrous Preview](https://huggingface.co/RadixArk/MAGI-2-Ludicrous-Preview) · 1.23 GB | `loras/magi2_ludicrous_atomic.safetensors` after conversion |
+
+Fast needs ComfyUI’s built-in Frame Interpolation nodes. Ultra works independently of FILM. Ludicrous requires Triton and W3A8. Leave the manual LoRA selector **Off** when using the preset. It applies the converted adapter automatically. Allow space for the original and converted files during installation.
+
+**Already downloaded the [original BF16 LoRA](https://huggingface.co/RadixArk/MAGI-2-Ludicrous-Preview/blob/main/magi2_ludicrous_preview_lora_bf16.safetensors)?** Supply its path to convert it locally. Renaming the original file alone will fail. The converter checks the original hash, adapts tensor names and dimensions for Atomic, copies the tensor data unchanged and verifies the result.
+
+```powershell
+& $Py -s "$Kit\tools\optional_models.py" download ludicrous --models "$Models" --lora-source "$HOME\Downloads\magi2_ludicrous_preview_lora_bf16.safetensors"
+```
+
 ### Using references
 
 Leave **References** off for prompt-only generation. Turn it on in **MAGI-2** to mix up to **12 references** in any order. The regular five-node graph still uses text input.
@@ -334,7 +407,7 @@ if ($WanHash -ne '20eb789667fa5e60e7516bf509512f6cb61f01b0aa0695eadaea930c13892b
 1. Start or fully restart ComfyUI. Check the startup log for a successful import of `ComfyUI-MAGI2-Atomic`.
 2. For the form, open `workflows/MAGI-2.app.json` in ComfyUI. To keep it in **Apps**, save it with **App** as the opening mode. Alternatively, on a standard single-user installation, copy the file into `ComfyUI/user/default/workflows/` with its `.app.json` extension intact and refresh the Apps panel. On older frontends use the regular graph.
 3. For the node graph, drag `workflows/MAGI-2-Q3-Windows.json` onto the canvas. Replace the sample text in **Text prompt**. The decoder feeds images, audio and FPS into **Create Video** automatically.
-4. For a lighter first run, set **640 × 352**, **3 seconds**, **12.5 fps** and **one run**. Leave **Sampler** on **UniPC2 BH2 LogSNR (8 steps)** for the faster preset. Choose **Euler** for the original run. The graph’s **Euler steps** field defaults to 16 and only affects Euler. Describe the subject, movement, camera and sounds. Use a single prompt. A line containing `---` separates prompts into a batch and increases resource use.
+4. For a first app run use **Quality**, **UniPC2 BH2 LogSNR (8 steps)**, **3 seconds**, and one prompt. The editable graph can run at 640 × 352 and 12.5 fps. Choose **Euler** for the original 16 steps. Only Euler uses the editable **Euler steps** field. A line containing `---` separates prompts into a batch and increases resource use.
 5. Click **Run**. The first run may compile Triton kernels. Find the result in the app or ComfyUI’s output directory. The app uses `video/MAGI-2/` and the graph uses `video/Atomic/`.
 
 **Example prompt**
@@ -347,19 +420,22 @@ Choose multiples of 16 for both dimensions. Swap 864 × 480 to 480 × 864 for po
 
 | Setting | Value | Reason |
 |---|---|---|
-| Sampler | UniPC2 BH2 LogSNR (8 steps) | Switch to Euler for the original 16-step preset. The saved `steps` field controls Euler only. |
+| Sampler | UniPC2 BH2 LogSNR (8 steps) | Choose Ludicrous for 6 steps with its adapter, or Euler for the editable count (16 by default). |
 | Text encoder | `auto` | Selects the Qwen3.5-27B W4A8 file when present |
 | `standalone_w4a8` | Off | Runs Qwen inside ComfyUI |
 | Model and engine | `magi2_w3a8` and `Triton` | Uses the local Q3 weights without the Linux native executable |
 | RAM / VRAM / pinned caches | 12 / 0 / 0 GiB | The sampler can lower the RAM cache based on free memory. Zero VRAM cache still uses GPU memory for computation. |
-| LoRA | Off | No extra adapter required |
+| LoRA | Off | The Ludicrous preset manages its own adapter. |
 | Video / audio decoders | `turbo_vae` / `ear_vae` | Produces synchronized frames and stereo audio |
 
 ## Troubleshooting
 
 | Symptom | What to check |
 |---|---|
-| Missing `Magi2AppSampler` or `Magi2AppEncode` | Install the extension from step 5, restart the backend and open the updated workflow. |
+| Missing `Magi2AppModeSampler`, `Magi2AppModeDecode`, `Magi2AppSampler` or `Magi2AppEncode` | Replace the whole extension from step 5, restart ComfyUI and open the new workflow. |
+| Ludicrous shows 16 steps in the panel | Replace the progress extension in step 4 and hard-refresh with Ctrl+F5. The graph’s Euler field stays at 16. Check the log for `steps=6` and 288 loaded modules. |
+| Missing FILM, refiner or Ludicrous file | Run the [optional model checker](#optional-models) for that feature. For Ludicrous, use the converted file. For Ultra, install both files. |
+| Ultra still starts at 480p | Reopen the new app and switch from Quality to Ultra, or enter 896 × 512 manually. Check that `web/ultra.js` is installed. |
 | Missing UniPC2 patch or `unipc_rf` | Check the Atomic revision and rerun step 3 in the active installation. Restart the backend. |
 | Missing `AtomicMagi2Encode`, `AtomicMagi2Sampler` or `AtomicMagi2Decode` | Check the installed pack name, its import traceback, the Python executable and `pip check`. The separate upstream `MAGI2W4A8*` workflow uses different nodes. |
 | `USE_FLASH_ATTENTION was not enabled for build` | Run the attention test against the node folder actually loaded, then restart the backend. Reloading the frontend alone leaves the previous Python code active. |
@@ -396,5 +472,7 @@ This independent community integration uses [Sand AI MAGI-2](https://github.com/
 - The graph adapts [Atomic’s single-clip Q3 example](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/benchmarks/rtx-5070-q3/workflow.json) to ComfyUI’s editable graph format with Triton, in-process encoding, Windows cache settings and explicit video links.
 - The UniPC2 patch adds [Alisson Anjos’ solver](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/a79a0ca5eb4339a11a14d3ae09f01cd1c369d10e/backend/unipc_rf.py) unchanged as `backend/unipc_rf.py`. It modifies `backend/pipeline.py` to use independent per-clip video and audio histories with the existing Atomic kernels. Both JSON workflows use the new sampler selector.
 - The app adds labeled controls, a different prompt and a three-second preset. The reference extension adapts Atomic’s Triton sampler to pass ordered media groups to Qwen and the visual and audio encoders, following [Alisson’s reference workflow](https://github.com/alisson-anjos/MAGI-2-ComfyUI/blob/main/examples/r2v_low_vram.json). The Windows attention patch modifies `backend/attention.py` as described above. The checker and manifest are installation aids.
-- The optional progress panel reads ComfyUI execution events in the frontend. It leaves the sampler, saved workflows and video settings unchanged.
+- The Ultra integration uses [Alisson Anjos’ backend at 76bf0c7](https://github.com/alisson-anjos/MAGI-2-ComfyUI/tree/76bf0c77f33bd3f07dcc9b5f0f998e71f6d14f54/backend). The vendored Python code and licensing files are in [`_alisson`](extensions/ComfyUI-MAGI2-References/_alisson). The integration supplies its own node wrapper, size selection, cropping and audio alignment. Compiled kernels and checkpoints are excluded.
+- Fast uses [Google FILM](https://github.com/google-research/frame-interpolation) through ComfyUI. The six-step preset uses [RadixArk’s preview](https://huggingface.co/RadixArk/MAGI-2-Ludicrous-Preview) with a local header conversion for Atomic.
+- The optional progress panel reads ComfyUI execution events without changing the sampler or the saved workflow.
 - The offline benchmark viewer embeds the two AI-generated lake clips. The package contains no model weights, private prompts, ComfyUI installation or compiled sampler. Model sources and their own terms remain with their respective publishers. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [upstream changes](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/b0d7d29b01dca3b51b0d142522d884532cea11e3/CHANGES.md).

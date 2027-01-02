@@ -1,6 +1,6 @@
 {
-  "id": "a59b7051-ff96-42b5-bb9a-a7462890eb1f",
-  "revision": 4,
+  "id": "9ce67232-92f1-468f-b683-c9b0c88fac2e",
+  "revision": 6,
   "last_node_id": 5,
   "last_link_id": 6,
   "nodes": [
@@ -237,7 +237,7 @@
     },
     {
       "id": 2,
-      "type": "Magi2AppSampler",
+      "type": "Magi2AppModeSampler",
       "pos": [
         492,
         120
@@ -250,7 +250,7 @@
       "order": 1,
       "mode": 0,
       "properties": {
-        "Node name for S&R": "Magi2AppSampler"
+        "Node name for S&R": "Magi2AppModeSampler"
       },
       "inputs": [
         {
@@ -298,12 +298,12 @@
           "label": "Height (px)"
         },
         {
-          "label": "Frame rate (fps)",
-          "localized_name": "fps",
-          "name": "fps",
+          "label": "Generation mode",
+          "localized_name": "generation_mode",
+          "name": "generation_mode",
           "type": "COMBO",
           "widget": {
-            "name": "fps"
+            "name": "generation_mode"
           },
           "link": null
         },
@@ -419,7 +419,7 @@
         "Triton",
         864,
         480,
-        25,
+        "Quality · Native 25 fps",
         3,
         16,
         42,
@@ -436,7 +436,7 @@
         "engine": "Triton",
         "width": 864,
         "height": 480,
-        "fps": 25,
+        "generation_mode": "Quality · Native 25 fps",
         "seconds": 3,
         "steps": 16,
         "seed": 42,
@@ -453,7 +453,7 @@
     },
     {
       "id": 3,
-      "type": "AtomicMagi2Decode",
+      "type": "Magi2AppModeDecode",
       "pos": [
         907,
         120
@@ -466,7 +466,7 @@
       "order": 2,
       "mode": 0,
       "properties": {
-        "Node name for S&R": "AtomicMagi2Decode"
+        "Node name for S&R": "Magi2AppModeDecode"
       },
       "inputs": [
         {
@@ -534,7 +534,7 @@
           ]
         }
       ],
-      "title": "Decode video and audio",
+      "title": "Decode and finish at 25 fps",
       "widgets_values": [
         "turbo_vae",
         "ear_vae",
@@ -808,56 +808,56 @@
     "linearData": {
       "inputs": [
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:1:prompts",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:1:prompts",
           "prompts",
           {
             "description": "Describe the scene, movement, camera and sound."
           }
         ],
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:1:use_references",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:1:use_references",
           "use_references",
           {
             "description": "Off for prompt only."
           }
         ],
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:sampling",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:2:generation_mode",
+          "generation_mode",
+          {
+            "description": "All modes export at 25 fps."
+          }
+        ],
+        [
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:2:sampling",
           "sampling",
           {
-            "description": "UniPC2 8 steps · Euler 16 steps"
+            "description": "UniPC2 8 steps · Ludicrous 6 steps (RadixArk LoRA) · Euler 16 steps"
           }
         ],
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:width",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:2:width",
           "width",
           {
-            "description": "Use multiples of 16. Try 864 × 480 for landscape or 480 × 864 for portrait."
+            "description": "Base size in multiples of 16. Ultra defaults to 896 × 512 for 1080p."
           }
         ],
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:height",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:2:height",
           "height",
           {
             "description": "Use multiples of 16. Larger frames need more GPU memory."
           }
         ],
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:seconds",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:2:seconds",
           "seconds",
           {
             "description": "Start with 3 seconds. Longer clips use more GPU memory."
           }
         ],
         [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:fps",
-          "fps",
-          {
-            "description": "Use 12.5 fps for fewer frames or 25 fps for smoother motion."
-          }
-        ],
-        [
-          "a59b7051-ff96-42b5-bb9a-a7462890eb1f:2:seed",
+          "9ce67232-92f1-468f-b683-c9b0c88fac2e:2:seed",
           "seed",
           {
             "description": "Keep the seed to compare prompts. Change it for a new variation."
